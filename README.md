@@ -1,41 +1,42 @@
-# RAG Chat Widget (multi-tenant SaaS)
+# RAG Chat Widget (мультитенантный SaaS)
 
-An embeddable AI chat widget for websites. Each client (tenant) uploads its own knowledge base,
-the bot answers visitors from it, and a human operator can take over the conversation in Telegram.
-Built and launched as my own product (Convspace).
+Встраиваемый AI-чат для сайтов. Каждый клиент загружает свою базу знаний, бот отвечает по ней
+посетителям сайта, а живой оператор может перехватить диалог в Telegram.
+Сделал и запустил как собственный продукт (Convspace).
 
-> Demo copy of a project that runs in production. Keys, client data and company names are removed,
-> so it won't run as is. The working repos are private, I can show them on a call.
+> Демо-копия проекта, который работает в проде. Ключи, данные клиентов и названия компаний убраны,
+> поэтому как есть он не запустится. Рабочие репозитории приватные, могу показать на созвоне.
 
-## Features
+## Возможности
 
-- RAG over the client's documents: PDF/DOCX/TXT upload -> chunking with overlap -> embeddings
-  -> pgvector similarity search -> answer grounded in the top chunks.
-- Multi-tenant: every tenant has its own documents, settings, widget key and usage limits.
-- Operator handoff: a conversation can be escalated to a manager in Telegram and answered from there;
-  replies reach the site visitor in real time over WebSocket.
-- Client dashboard: documents, conversations, analytics with UTM sources, integrations (webhooks to CRM).
-- Lifecycle emails and cron jobs: trial ending, message limit reached, weekly report, inactive widget.
+- RAG по документам клиента: загрузка PDF/DOCX/TXT -> разбивка на чанки с перекрытием -> эмбеддинги
+  -> поиск похожих в pgvector -> ответ по найденным фрагментам.
+- Мультитенантность: у каждого клиента свои документы, настройки, ключ виджета и лимиты.
+- Передача оператору: диалог можно перевести на менеджера в Telegram и отвечать оттуда,
+  ответы доходят до посетителя сайта в реальном времени через WebSocket.
+- Кабинет клиента: документы, диалоги, аналитика по UTM-источникам, интеграции (вебхуки в CRM, Битрикс24).
+- Письма и cron-задачи: конец триала, исчерпан лимит сообщений, недельный отчёт, виджет не работает.
+- Оплаты и реферальная программа.
 
-## Architecture
+## Архитектура
 
 ```
 widget/widget.js --HTTP/WebSocket--> backend/server.js (Express)
-                                     |- routes/chat.js        RAG answer + operator mode
-                                     |- routes/documents.js   upload, parse, embed
-                                     |- services/vectorStore  chunking + pgvector search
-                                     |- services/telegram     operator handoff
-                                     '- services/cron         lifecycle emails
-                                     PostgreSQL + pgvector (Supabase, later self-hosted)
-dashboard/  tenant admin panel
+                                     |- routes/chat.js        ответ через RAG + режим оператора
+                                     |- routes/documents.js   загрузка, разбор, эмбеддинги
+                                     |- services/vectorStore  чанки + поиск в pgvector
+                                     |- services/telegram     передача оператору
+                                     '- services/cron         письма по жизненному циклу
+                                     PostgreSQL + pgvector (сначала Supabase, потом свой сервер)
+dashboard/  кабинет клиента
 ```
 
-## Stack
+## Стек
 
-Node.js, Express, WebSocket (ws), PostgreSQL + pgvector, OpenAI API (chat + embeddings),
-Telegram Bot API, JWT auth, Resend, deployed on a VPS with PM2.
+Node.js, Express, WebSocket (ws), PostgreSQL + pgvector, OpenAI API (чат + эмбеддинги),
+Telegram Bot API, JWT, Resend, VPS + PM2.
 
-## Run locally
+## Локальный запуск
 
 ```bash
 npm install
