@@ -1,0 +1,2399 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <link rel="icon" type="image/jpeg" href="/app/favicon.jpg">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Convspace - Личный кабинет</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --blue: #2563eb; --blue-light: #eff6ff; --blue-dark: #1d4ed8; --blue-50: #f0f5ff;
+      --gray-50: #f8fafc; --gray-100: #f1f5f9; --gray-200: #e2e8f0;
+      --gray-400: #94a3b8; --gray-600: #475569; --gray-800: #1e293b; --gray-900: #0f172a;
+      --green: #16a34a; --green-light: #dcfce7; --red: #dc2626; --red-light: #fee2e2; --orange: #ea580c;
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+      --shadow: 0 4px 12px rgba(0,0,0,0.06), 0 2px 4px rgba(0,0,0,0.04);
+      --radius: 10px; --radius-lg: 14px;
+    }
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f0f4f8; color: var(--gray-800); min-height: 100vh; font-size: 14px; line-height: 1.55; }
+
+    /* ── AUTH SCREEN ── */
+    #auth-screen {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      padding: 20px; background: linear-gradient(135deg, #f0f4ff 0%, #e8f0fe 100%);
+    }
+    .auth-box {
+      background: #fff; border-radius: 20px; padding: 44px 40px; width: 100%; max-width: 430px;
+      box-shadow: 0 20px 60px rgba(37,99,235,0.12), 0 4px 16px rgba(0,0,0,0.06);
+    }
+    .auth-logo {
+      font-size: 24px; font-weight: 800; color: var(--blue); margin-bottom: 6px;
+      display: flex; align-items: center; gap: 8px; letter-spacing: -0.5px;
+    }
+    .auth-logo-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--blue); display: inline-block; }
+    .auth-sub { color: var(--gray-400); font-size: 14px; margin-bottom: 32px; }
+    .auth-tabs { display: flex; gap: 2px; background: var(--gray-100); border-radius: 12px; padding: 4px; margin-bottom: 28px; }
+    .auth-tab { flex: 1; text-align: center; padding: 9px; border-radius: 9px; cursor: pointer; font-size: 14px; font-weight: 500; color: var(--gray-400); transition: all 0.2s; }
+    .auth-tab.active { background: #fff; color: var(--blue); box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
+
+    /* ── MAIN LAYOUT ── */
+    #app-screen { display: none; flex-direction: column; min-height: 100vh; }
+    .topbar {
+      background: #fff; border-bottom: 1px solid var(--gray-200);
+      padding: 0 28px; height: 60px; display: flex; align-items: center; gap: 16px;
+      position: sticky; top: 0; z-index: 100;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .topbar-logo {
+      font-size: 17px; font-weight: 800; color: var(--gray-900); letter-spacing: -0.4px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .topbar-logo-icon {
+      width: 30px; height: 30px; background: var(--blue); border-radius: 8px;
+      display: flex; align-items: center; justify-content: center; font-size: 16px;
+    }
+    .topbar-divider { width: 1px; height: 24px; background: var(--gray-200); }
+    .topbar-tenant { font-size: 13px; color: var(--gray-400); font-weight: 500; }
+    .topbar-spacer { flex: 1; }
+    .topbar-usage {
+      font-size: 12px; color: var(--gray-600); background: var(--gray-50);
+      border: 1px solid var(--gray-200); border-radius: 20px; padding: 4px 12px; font-weight: 500;
+    }
+    .topbar-avatar {
+      width: 34px; height: 34px; border-radius: 50%; background: var(--blue-light);
+      color: var(--blue); display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 700; flex-shrink: 0;
+    }
+    .btn-logout {
+      font-size: 13px; color: var(--gray-600); background: none;
+      border: 1px solid var(--gray-200); border-radius: 8px; padding: 7px 14px;
+      cursor: pointer; font-weight: 500; transition: all 0.15s; font-family: inherit;
+    }
+    .btn-logout:hover { background: var(--gray-100); color: var(--gray-800); }
+
+    .layout { display: flex; flex: 1; overflow: hidden; height: calc(100vh - 60px); }
+    .sidebar {
+      width: 232px; background: #fff; border-right: 1px solid var(--gray-200);
+      padding: 16px 12px 16px; display: flex; flex-direction: column; gap: 2px;
+      flex-shrink: 0; overflow-y: auto;
+    }
+    .sidebar-section-label {
+      font-size: 11px; font-weight: 600; color: var(--gray-400); text-transform: uppercase;
+      letter-spacing: 0.7px; padding: 8px 10px 4px; margin-top: 6px;
+    }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px; padding: 9px 10px;
+      border-radius: 9px; cursor: pointer; font-size: 13.5px; font-weight: 500;
+      color: var(--gray-600); transition: all 0.15s; text-decoration: none;
+      position: relative;
+    }
+    .nav-item:hover { background: var(--gray-100); color: var(--gray-800); }
+    .nav-item.active { background: var(--blue-50); color: var(--blue); }
+    .nav-item.active::before {
+      content: ''; position: absolute; left: -12px; top: 50%; transform: translateY(-50%);
+      width: 3px; height: 20px; background: var(--blue); border-radius: 0 3px 3px 0;
+    }
+    .nav-icon { font-size: 17px; width: 22px; text-align: center; flex-shrink: 0; }
+
+    .content { flex: 1; padding: 28px 32px; overflow-y: auto; }
+    .page { display: none; }
+    .page.active { display: block; max-width: 900px; }
+
+    /* ── PAGE HEADER ── */
+    .page-header { margin-bottom: 24px; }
+    .page-title { font-size: 20px; font-weight: 700; color: var(--gray-900); letter-spacing: -0.3px; margin-bottom: 20px; }
+
+    /* ── STAT CARDS ── */
+    .stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 14px; margin-bottom: 24px; }
+    .stat-card {
+      background: #fff; border-radius: var(--radius-lg); padding: 20px;
+      box-shadow: var(--shadow-sm); border: 1px solid var(--gray-200); position: relative; overflow: hidden;
+    }
+    .stat-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+      background: linear-gradient(90deg, var(--blue), #6366f1);
+    }
+    .stat-label { font-size: 11px; color: var(--gray-400); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+    .stat-value { font-size: 30px; font-weight: 700; color: var(--gray-900); margin-top: 6px; letter-spacing: -1px; }
+    .stat-sub { font-size: 12px; color: var(--gray-400); margin-top: 2px; }
+
+    /* ── CARDS ── */
+    .card { background: #fff; border-radius: var(--radius-lg); border: 1px solid var(--gray-200); margin-bottom: 16px; box-shadow: var(--shadow-sm); }
+    .card-header {
+      padding: 16px 20px; border-bottom: 1px solid var(--gray-100);
+      font-weight: 600; font-size: 14px; color: var(--gray-800);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .card-body { padding: 20px; }
+
+    /* ── TABLE ── */
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th { text-align: left; padding: 10px 14px; background: var(--gray-50); color: var(--gray-600); font-weight: 600; font-size: 11px; border-bottom: 1px solid var(--gray-200); text-transform: uppercase; letter-spacing: 0.4px; }
+    td { padding: 12px 14px; border-bottom: 1px solid var(--gray-100); vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: var(--gray-50); }
+
+    /* ── FORMS ── */
+    .form-group { margin-bottom: 18px; }
+    label { display: block; font-size: 13px; font-weight: 500; color: var(--gray-600); margin-bottom: 6px; }
+    input[type=text], input[type=email], input[type=password], input[type=number], input[type=time], textarea, select {
+      width: 100%; padding: 10px 12px; border: 1.5px solid var(--gray-200); border-radius: var(--radius);
+      font-size: 14px; outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+      background: #fff; color: var(--gray-800); font-family: inherit;
+    }
+    input[type=color] { width: 48px; height: 40px; padding: 2px; border: 1.5px solid var(--gray-200); border-radius: var(--radius); cursor: pointer; }
+    input:focus, textarea:focus, select:focus {
+      border-color: var(--blue); box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+    }
+    textarea { min-height: 90px; resize: vertical; line-height: 1.6; }
+    select { cursor: pointer; }
+
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 10px 18px; border-radius: var(--radius); border: none; cursor: pointer; font-size: 14px; font-weight: 500; transition: all 0.15s; font-family: inherit; letter-spacing: -0.1px; }
+    .btn-primary { background: var(--blue); color: #fff; box-shadow: 0 2px 6px rgba(37,99,235,0.3); }
+    .btn-primary:hover { background: var(--blue-dark); box-shadow: 0 4px 12px rgba(37,99,235,0.35); transform: translateY(-1px); }
+    .btn-secondary { background: var(--gray-100); color: var(--gray-800); border: 1px solid var(--gray-200); }
+    .btn-secondary:hover { background: var(--gray-200); }
+    .btn-danger { background: var(--red-light); color: var(--red); border: 1px solid #fecaca; }
+    .btn-danger:hover { background: #fecaca; }
+    .btn-sm { padding: 6px 12px; font-size: 12.5px; border-radius: 7px; }
+
+    /* ── SNIPPET BOX ── */
+    .snippet-box {
+      background: #1e293b; color: #94a3b8; border-radius: var(--radius);
+      padding: 16px 18px; font-family: 'JetBrains Mono', 'Fira Code', monospace; font-size: 12.5px;
+      position: relative; overflow-x: auto; white-space: nowrap; line-height: 1.6;
+    }
+    .snippet-box code { color: #7dd3fc; }
+    .copy-btn {
+      position: absolute; top: 10px; right: 10px; background: rgba(37,99,235,0.2);
+      color: #7dd3fc; border: 1px solid rgba(37,99,235,0.3);
+      border-radius: 6px; padding: 4px 10px; font-size: 12px; cursor: pointer;
+      font-family: inherit; transition: all 0.15s;
+    }
+    .copy-btn:hover { background: var(--blue); color: #fff; }
+
+    /* ── UPLOAD ── */
+    .drop-zone {
+      border: 2px dashed var(--gray-200); border-radius: var(--radius-lg); padding: 36px; text-align: center;
+      cursor: pointer; transition: all 0.2s; color: var(--gray-400);
+    }
+    .drop-zone:hover, .drop-zone.drag { border-color: var(--blue); background: var(--blue-50); color: var(--blue); }
+    .drop-zone .icon { font-size: 36px; margin-bottom: 10px; }
+    .drop-zone-text { font-size: 15px; font-weight: 500; }
+    .drop-zone-hint { font-size: 13px; color: var(--gray-400); margin-top: 4px; }
+    .doc-item { display: flex; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--gray-100); gap: 12px; }
+    .doc-item:last-child { border-bottom: none; }
+    .doc-icon { font-size: 22px; }
+    .doc-name { font-size: 14px; font-weight: 500; }
+    .doc-meta { font-size: 12px; color: var(--gray-400); }
+    .doc-delete { margin-left: auto; }
+
+    /* ── UTM PILLS ── */
+    .utm-pill { display: inline-block; background: var(--blue-light); color: var(--blue); border-radius: 20px; padding: 2px 10px; font-size: 12px; font-weight: 500; border: 1px solid #bfdbfe; }
+
+    /* ── CONVERSATIONS ── */
+    .conv-item { display: flex; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--gray-100); cursor: pointer; transition: all 0.15s; }
+    .conv-item:last-child { border-bottom: none; }
+    .conv-item:hover { background: var(--gray-50); }
+    .conv-item.active { background: var(--blue-50); border-left: 3px solid var(--blue); }
+    .conv-item.unread { background: #fffbeb; }
+    .conv-item.unread .conv-name { font-weight: 700; }
+    .conv-item.unread .conv-last { color: var(--gray-900); font-weight: 500; }
+    .conv-unread-dot { width: 8px; height: 8px; border-radius: 50%; background: #f59e0b; flex-shrink: 0; align-self: center; margin-left: 4px; }
+    .conv-avatar { width: 38px; height: 38px; border-radius: 50%; background: var(--blue-50); color: var(--blue); display: flex; align-items: center; justify-content: center; font-weight: 700; flex-shrink: 0; font-size: 14px; border: 2px solid #bfdbfe; }
+    .conv-info { flex: 1; min-width: 0; }
+    .conv-top { display: flex; justify-content: space-between; align-items: center; }
+    .conv-name { font-size: 13.5px; font-weight: 600; color: var(--gray-900); }
+    .conv-time { font-size: 11px; color: var(--gray-400); }
+    .conv-last { font-size: 12px; color: var(--gray-600); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+    .conv-meta { display: flex; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
+    /* Сообщения в деталях диалога */
+    .msg-bubble { max-width: 75%; padding: 9px 13px; border-radius: 14px; font-size: 13px; line-height: 1.55; word-break: break-word; }
+    .msg-bubble-user { background: var(--blue); color: #fff; border-radius: 14px 14px 4px 14px; margin-left: auto; }
+    .msg-bubble-assistant { background: #fff; color: var(--gray-800); border-radius: 14px 14px 14px 4px; box-shadow: 0 1px 4px rgba(0,0,0,0.07); }
+    .msg-bubble-operator { background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; border-radius: 14px 14px 14px 4px; }
+    .msg-row { display: flex; flex-direction: column; }
+    .msg-row-user { align-items: flex-end; }
+    .msg-row-assistant, .msg-row-operator { align-items: flex-start; }
+    .msg-time { font-size: 10px; color: var(--gray-400); margin-top: 3px; }
+
+    /* ── BADGE ── */
+    .badge { display: inline-block; padding: 2px 9px; border-radius: 20px; font-size: 11px; font-weight: 600; border: 1px solid transparent; }
+    .badge-blue { background: var(--blue-light); color: var(--blue); border-color: #bfdbfe; }
+    .badge-green { background: var(--green-light); color: var(--green); border-color: #bbf7d0; }
+    .badge-gray { background: var(--gray-100); color: var(--gray-600); border-color: var(--gray-200); }
+
+    /* ── PROGRESS BAR ── */
+    .progress-wrap { background: var(--gray-100); border-radius: 100px; height: 6px; overflow: hidden; margin-top: 8px; }
+    .progress-bar { height: 100%; border-radius: 100px; background: linear-gradient(90deg, var(--blue), #6366f1); transition: width 0.5s; }
+
+    /* ── ALERT ── */
+    .alert { padding: 12px 16px; border-radius: var(--radius); font-size: 14px; margin-bottom: 16px; font-weight: 500; }
+    .alert-success { background: var(--green-light); color: #15803d; border: 1px solid #bbf7d0; }
+    .alert-error { background: var(--red-light); color: var(--red); border: 1px solid #fecaca; }
+
+    /* ── COLOR PREVIEW ── */
+    .color-preview { width: 100%; height: 60px; border-radius: var(--radius); margin-top: 8px; display: flex; align-items: center; justify-content: center; }
+    .color-preview-btn { width: 42px; height: 42px; border-radius: 50%; border: 3px solid rgba(255,255,255,0.6); display: flex; align-items: center; justify-content: center; color: white; font-size: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
+
+    .hidden { display: none !important; }
+    .loading { opacity: 0.6; pointer-events: none; }
+    .spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.4); border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── SETTINGS TABS ── */
+    .settings-tabs { display: flex; gap: 4px; margin-bottom: 24px; background: var(--gray-100); border-radius: 12px; padding: 4px; }
+    .settings-tab {
+      padding: 9px 20px; font-size: 13.5px; font-weight: 500; color: var(--gray-600);
+      background: none; border: none; cursor: pointer; border-radius: 9px;
+      transition: all 0.15s; font-family: inherit;
+    }
+    .settings-tab:hover { color: var(--gray-800); background: rgba(0,0,0,0.04); }
+    .settings-tab.active { background: #fff; color: var(--blue); box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
+    .settings-panel { display: none; }
+    .settings-panel.active { display: block; }
+
+    /* ── TOGGLE SWITCH ── */
+    .toggle-wrap { display: flex; align-items: flex-start; gap: 12px; }
+    .toggle { position: relative; display: inline-block; width: 44px; height: 24px; flex-shrink: 0; }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .toggle-slider { position: absolute; inset: 0; background: var(--gray-200); border-radius: 24px; cursor: pointer; transition: 0.2s; }
+    .toggle-slider:before { content: ''; position: absolute; width: 18px; height: 18px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: 0.2s; box-shadow: 0 1px 4px rgba(0,0,0,0.25); }
+    .toggle input:checked + .toggle-slider { background: var(--blue); }
+    .toggle input:checked + .toggle-slider:before { transform: translateX(20px); }
+    .toggle-label { font-size: 14px; color: var(--gray-800); font-weight: 500; line-height: 1.3; }
+    .toggle-hint { font-size: 12px; color: var(--gray-400); margin-top: 2px; }
+
+    /* ── RANGE SLIDER ── */
+    .range-wrap { display: flex; align-items: center; gap: 12px; }
+    .range-caption { font-size: 12px; color: var(--gray-400); white-space: nowrap; }
+    input[type=range] { flex: 1; -webkit-appearance: none; height: 4px; background: var(--gray-200); border-radius: 4px; outline: none; padding: 0; border: none; width: auto; box-shadow: none; }
+    input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: var(--blue); cursor: pointer; box-shadow: 0 2px 6px rgba(37,99,235,0.35); border: 2px solid #fff; }
+    .range-value { min-width: 44px; text-align: center; font-size: 15px; font-weight: 700; color: var(--blue); background: var(--blue-50); border-radius: 7px; padding: 3px 8px; border: 1px solid #bfdbfe; }
+
+    /* ── CHECKBOX ROW ── */
+    .checkbox-row { display: flex; gap: 20px; flex-wrap: wrap; margin-top: 6px; }
+    .checkbox-item { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 14px; color: var(--gray-800); }
+    .checkbox-item input[type=checkbox] { width: 16px; height: 16px; cursor: pointer; accent-color: var(--blue); }
+
+    /* ── SECTION ── */
+    .section-title { font-size: 14px; font-weight: 600; color: var(--gray-800); margin-bottom: 4px; margin-top: 4px; }
+    .section-desc { font-size: 13px; color: var(--gray-400); margin-bottom: 16px; line-height: 1.5; }
+
+    /* ── TRIGGER ITEMS ── */
+    .trigger-item { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 9px; margin-bottom: 8px; font-size: 13px; }
+    .trigger-words { flex: 1; font-weight: 500; }
+    .trigger-action { color: var(--gray-600); font-size: 12px; }
+    .trigger-add-form { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; align-items: flex-end; }
+    .trigger-add-form input, .trigger-add-form select { flex: 1; min-width: 140px; }
+
+    /* ── INTEGRATIONS ── */
+    .integration-step { display: flex; gap: 14px; margin-bottom: 20px; }
+    .step-num { width: 28px; height: 28px; border-radius: 50%; background: var(--blue); color: #fff; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
+    .step-body { flex: 1; }
+    .step-title { font-weight: 600; font-size: 14px; color: var(--gray-800); margin-bottom: 4px; }
+    .step-desc { font-size: 13px; color: var(--gray-600); }
+    .step-desc a { color: var(--blue); text-decoration: none; }
+    .step-desc a:hover { text-decoration: underline; }
+    .code-block { background: var(--gray-900); color: #93c5fd; font-family: 'Courier New', monospace; font-size: 12px; padding: 14px 16px; border-radius: 10px; margin-top: 10px; white-space: pre; overflow-x: auto; line-height: 1.6; }
+    .status-badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+    .status-badge::before { content: ''; width: 7px; height: 7px; border-radius: 50%; }
+    .status-green { background: var(--green-light); color: var(--green); }
+    .status-green::before { background: var(--green); }
+    .status-red { background: var(--red-light); color: var(--red); }
+    .status-red::before { background: var(--red); }
+
+    /* ── BILLING ── */
+    .billing-plans-grid { }
+    .billing-plan {
+      background: #fff; border-radius: var(--radius-lg); padding: 24px 20px;
+      border: 1px solid var(--gray-200); position: relative; display: flex; flex-direction: column; gap: 4px;
+    }
+    .billing-plan-featured { border: 2px solid var(--blue); box-shadow: 0 4px 20px rgba(37,99,235,0.12); }
+    .billing-plan-badge {
+      position: absolute; top: -12px; left: 50%; transform: translateX(-50%);
+      background: var(--blue); color: #fff; font-size: 12px; font-weight: 700;
+      padding: 3px 14px; border-radius: 20px; white-space: nowrap;
+    }
+    .billing-plan-name { font-size: 18px; font-weight: 700; color: var(--gray-900); }
+    .billing-plan-price { font-size: 28px; font-weight: 800; color: var(--blue); margin-top: 4px; }
+    .billing-plan-period { font-size: 13px; color: var(--gray-400); margin-bottom: 12px; }
+    .billing-plan-features { padding-left: 16px; list-style: none; display: flex; flex-direction: column; gap: 7px; flex: 1; margin-bottom: 16px; }
+    .billing-plan-features li { font-size: 13px; color: var(--gray-600); position: relative; padding-left: 16px; }
+    .billing-plan-features li::before { content: '✓'; position: absolute; left: 0; color: var(--green); font-weight: 700; }
+    .billing-plan-current { background: var(--gray-100); color: var(--gray-400); border-radius: 8px; padding: 9px 16px; font-size: 14px; font-weight: 600; text-align: center; }
+    .billing-plan-btn { margin-top: auto; }
+    .period-btn {
+      padding: 7px 13px; border: 1.5px solid var(--gray-200); border-radius: 8px;
+      background: #fff; cursor: pointer; font-size: 13px; font-weight: 500;
+      color: var(--gray-600); transition: all .15s; font-family: inherit;
+    }
+    .period-btn:hover { border-color: var(--blue); color: var(--blue); }
+    .period-btn.active { border-color: var(--blue); background: var(--blue); color: #fff; }
+
+    /* ── AVATAR EMOJI PICKER ── */
+    .avatar-emoji-btn {
+      width: 40px; height: 40px; border: 2px solid var(--gray-200); border-radius: 10px;
+      background: #fff; cursor: pointer; font-size: 20px; transition: all 0.15s;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .avatar-emoji-btn:hover { border-color: var(--blue); background: var(--blue-50); }
+    .avatar-emoji-btn.selected { border-color: var(--blue); background: var(--blue-50); }
+
+    /* ── ONBOARDING ── */
+    .onboarding-step { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--gray-600); }
+    .onboarding-step.done { color: var(--green); }
+    .onboarding-step .step-check { width: 20px; height: 20px; border-radius: 50%; border: 2px solid currentColor; display: flex; align-items: center; justify-content: center; font-size: 11px; flex-shrink: 0; }
+    .onboarding-step.done .step-check { background: var(--green-light); border-color: var(--green); }
+    .onboarding-step a { color: var(--blue); text-decoration: none; font-weight: 500; margin-left: 4px; }
+    .onboarding-step a:hover { text-decoration: underline; }
+
+    /* ── MOBILE ── */
+    @media (max-width: 768px) {
+      body, .content { overflow-x: hidden !important; }
+      /* Sidebar */
+      .sidebar { display: none; }
+      .sidebar.mobile-open { display: flex; position: fixed; top: 60px; left: 0; height: calc(100vh - 60px); z-index: 200; box-shadow: 4px 0 20px rgba(0,0,0,0.15); }
+      /* Topbar */
+      .topbar { padding: 0 10px; gap: 8px; }
+      .topbar-mobile-menu { display: flex !important; }
+      .topbar-divider, .topbar-tenant { display: none; }
+      .topbar-usage { display: none; }
+      .btn-logout .logout-text { display: none; }
+      .btn-logout { padding: 7px 9px; }
+      /* Content */
+      .content { padding: 14px !important; }
+      /* Stats/billing grids */
+      .stat-grid { grid-template-columns: 1fr 1fr !important; }
+      .billing-plans-grid { grid-template-columns: 1fr !important; }
+      .period-btn { padding: 6px 10px !important; font-size: 12px !important; }
+      /* Settings tabs - scrollable */
+      .settings-tabs { overflow-x: auto; -webkit-overflow-scrolling: touch; flex-wrap: nowrap; }
+      .settings-tab { white-space: nowrap; padding: 8px 13px; font-size: 12.5px; }
+      /* Conversations - single column, detail as overlay */
+      .conv-grid { grid-template-columns: 1fr !important; height: auto !important; min-height: calc(100vh - 170px); }
+      #conv-detail-panel { display: none !important; }
+      #conv-detail-panel.mobile-show { display: flex !important; position: fixed; top: 60px; left: 0; right: 0; bottom: 0; z-index: 150; background: #fff; flex-direction: column; overflow: hidden; }
+      .conv-back-btn { display: flex !important; }
+      /* Widget preview hidden on mobile */
+      #widget-preview-col { display: none !important; }
+      #widget-settings-col { width: 100% !important; }
+    }
+    .topbar-mobile-menu { display: none; background: none; border: none; cursor: pointer; padding: 8px; color: var(--gray-600); }
+    .conv-back-btn { display: none; background: none; border: none; cursor: pointer; padding: 10px 16px 6px; font-size: 13px; color: var(--blue); font-family: inherit; font-weight: 500; align-items: center; gap: 6px; flex-shrink: 0; }
+
+    /* ── QUICK REPLIES ── */
+    .quick-reply-item { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .quick-reply-item input { flex: 1; }
+    .quick-reply-preview { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .quick-reply-btn { padding: 6px 14px; background: var(--blue-50); color: var(--blue); border: 1px solid #bfdbfe; border-radius: 20px; font-size: 13px; font-weight: 500; }
+
+    /* ── SOCIAL NETWORK ── */
+    .social-item { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .social-item select { flex: 0 0 140px; }
+    .social-item input { flex: 1; }
+
+    /* ── NAV ICONS (SVG) ── */
+    .nav-icon { width: 20px; height: 20px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; opacity: 0.7; }
+    .nav-item.active .nav-icon { opacity: 1; }
+    .nav-icon svg { width: 18px; height: 18px; }
+
+    /* ── SIDEBAR BRAND ── */
+    .sidebar-brand {
+      display: flex; align-items: center; gap: 10px; padding: 16px 10px 14px;
+      border-bottom: 1px solid var(--gray-100); margin-bottom: 8px;
+    }
+    .sidebar-brand-icon {
+      width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0;
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .sidebar-brand-icon svg { width: 18px; height: 18px; }
+    .sidebar-brand-name { font-size: 16px; font-weight: 800; color: var(--gray-900); letter-spacing: -0.4px; }
+    .company-dot { width:10px;height:10px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700; }
+    .company-role-badge { font-size:10px;background:var(--gray-100);color:var(--gray-500);padding:1px 5px;border-radius:4px;flex-shrink:0; }
+
+    /* Хедер: дропдаун выбора компании */
+    .topbar-company-wrap { position:relative; }
+    .topbar-company-btn { display:flex;align-items:center;gap:7px;padding:5px 10px 5px 8px;border:1px solid var(--gray-200);border-radius:8px;background:white;cursor:pointer;font-size:13px;font-weight:600;color:var(--gray-800);transition:background 0.15s;white-space:nowrap; }
+    .topbar-company-btn:hover { background:var(--gray-50); }
+    .topbar-company-btn .company-dot { width:9px;height:9px; }
+    .topbar-company-dropdown { display:none;position:absolute;top:calc(100% + 6px);left:0;min-width:210px;background:white;border:1px solid var(--gray-200);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,0.12);z-index:1000;padding:4px;overflow:hidden; }
+    .topbar-company-dropdown.open { display:block; }
+    .company-item { display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:7px;cursor:pointer;font-size:13px;font-weight:500;color:var(--gray-700);transition:background 0.15s; }
+    .company-item:hover { background:var(--gray-100); }
+    .company-item.active { background:var(--blue-50);color:var(--blue); }
+    .company-name { flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:160px; }
+    .company-add .company-dot { background:var(--gray-200)!important;color:var(--gray-500); }
+
+    /* ── TOPBAR REDESIGN ── */
+    .topbar-logo-icon {
+      width: 32px; height: 32px; border-radius: 9px;
+      background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .topbar-logo-icon svg { width: 18px; height: 18px; }
+
+    /* ── STAT CARDS COLORS ── */
+    .stat-card-blue::before { background: linear-gradient(90deg, #2563eb, #60a5fa); }
+    .stat-card-purple::before { background: linear-gradient(90deg, #7c3aed, #a78bfa); }
+    .stat-card-green::before { background: linear-gradient(90deg, #059669, #34d399); }
+    .stat-card-orange::before { background: linear-gradient(90deg, #ea580c, #fb923c); }
+    .stat-card-blue .stat-value { color: #1d4ed8; }
+    .stat-card-purple .stat-value { color: #6d28d9; }
+    .stat-card-green .stat-value { color: #065f46; }
+    .stat-card-orange .stat-value { color: #c2410c; }
+
+    /* ── WIDGET ICON PICKER ── */
+    .icon-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
+      gap: 10px; margin: 8px 0 16px;
+    }
+    .icon-option {
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      padding: 12px 8px; border: 2px solid var(--gray-200); border-radius: 12px;
+      cursor: pointer; transition: all 0.15s; background: #fff;
+    }
+    .icon-option:hover { border-color: var(--blue); background: var(--blue-50); }
+    .icon-option.selected {
+      border-color: var(--blue); background: var(--blue-50);
+      box-shadow: 0 0 0 3px rgba(37,99,235,0.15);
+    }
+    .icon-option svg { width: 28px; height: 28px; color: var(--gray-600); }
+    .icon-option.selected svg { color: var(--blue); }
+    .icon-option-label { font-size: 10px; color: var(--gray-400); text-align: center; line-height: 1.2; }
+    .icon-option.selected .icon-option-label { color: var(--blue); }
+
+    /* ── WIDGET ICON PREVIEW ── */
+    .widget-preview-wrap {
+      background: linear-gradient(135deg, #f0f4ff 0%, #faf5ff 100%);
+      border-radius: 14px; padding: 24px; display: flex; flex-direction: column;
+      align-items: flex-end; justify-content: flex-end; min-height: 140px;
+      border: 1px solid var(--gray-200); position: relative; overflow: hidden;
+    }
+    .widget-preview-btn {
+      width: 56px; height: 56px; border-radius: 50%; display: flex;
+      align-items: center; justify-content: center;
+      box-shadow: 0 4px 16px rgba(37,99,235,0.35);
+      transition: transform 0.2s;
+    }
+    .widget-preview-btn svg { width: 26px; height: 26px; color: #fff; }
+
+    /* ── AUTH LOGO SVG ── */
+    .auth-logo-icon {
+      width: 40px; height: 40px; border-radius: 12px; flex-shrink: 0;
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .auth-logo-icon svg { width: 22px; height: 22px; }
+    .auth-logo { font-size: 22px; font-weight: 800; color: var(--gray-900); letter-spacing: -0.5px; display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+
+    /* ── CHART CONTROLS ── */
+    .chart-controls { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:16px; }
+    .chart-view-toggle { display:flex; background:var(--gray-100); border-radius:8px; padding:3px; gap:2px; }
+    .chart-view-btn { padding:5px 14px; border:none; background:transparent; border-radius:6px; font-size:13px; font-weight:500; color:var(--gray-500); cursor:pointer; transition:all 0.15s; }
+    .chart-view-btn.active { background:#fff; color:var(--gray-900); box-shadow:0 1px 3px rgba(0,0,0,0.1); }
+    .chart-type-select { font-size:13px; padding:5px 10px; border:1px solid var(--gray-200); border-radius:8px; color:var(--gray-700); background:#fff; cursor:pointer; }
+    .metric-toggle { display:flex; align-items:center; gap:6px; padding:5px 12px; border:1.5px solid var(--gray-200); border-radius:8px; font-size:13px; font-weight:500; cursor:pointer; transition:all 0.15s; background:#fff; color:var(--gray-600); user-select:none; }
+    .metric-toggle.active { border-color: currentColor; }
+    .metric-toggle.m-blue { color:#2563eb; }
+    .metric-toggle.m-blue.active { background:#eff6ff; }
+    .metric-toggle.m-green { color:#059669; }
+    .metric-toggle.m-green.active { background:#f0fdf4; }
+    .metric-toggle.m-purple { color:#7c3aed; }
+    .metric-toggle.m-purple.active { background:#f5f3ff; }
+    .metric-dot { width:8px; height:8px; border-radius:50%; background:currentColor; flex-shrink:0; }
+    .chart-wrap { position:relative; height:280px; }
+
+    /* ── COLORFUL PAGE HEADERS ── */
+    .page-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12px; font-weight: 600; color: var(--blue);
+      background: var(--blue-50); border: 1px solid #bfdbfe;
+      border-radius: 20px; padding: 3px 10px; margin-bottom: 10px;
+    }
+    .page-badge svg { width: 12px; height: 12px; }
+
+    /* Подсказки-тултипы */
+    .hint-icon {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 16px; height: 16px; border-radius: 50%;
+      background: var(--gray-200); color: var(--gray-500);
+      font-size: 10px; font-weight: 700; cursor: help;
+      margin-left: 6px; vertical-align: middle;
+      position: relative; flex-shrink: 0;
+    }
+    .hint-icon:hover::after {
+      content: attr(data-tip);
+      position: absolute; bottom: calc(100% + 6px); left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b; color: #fff;
+      font-size: 12px; font-weight: 400; line-height: 1.5;
+      padding: 8px 12px; border-radius: 8px;
+      white-space: pre-wrap; width: 220px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+      z-index: 9999; pointer-events: none;
+    }
+    .hint-icon:hover::before {
+      content: '';
+      position: absolute; bottom: calc(100% + 1px); left: 50%;
+      transform: translateX(-50%);
+      border: 5px solid transparent; border-top-color: #1e293b;
+      z-index: 9999;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════ AUTH ═══ -->
+<div id="auth-screen">
+  <div class="auth-box">
+    <div class="auth-logo">
+      <div class="auth-logo-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><circle cx="9" cy="10" r="1" fill="white" stroke="none"/><circle cx="12" cy="10" r="1" fill="white" stroke="none"/><circle cx="15" cy="10" r="1" fill="white" stroke="none"/></svg>
+      </div>
+      Convspace
+    </div>
+    <div class="auth-sub">AI-консультант, который продаёт 24/7</div>
+
+    <div id="tab-tg">
+      <div style="text-align:center;padding:4px 0 24px">
+        <div style="width:72px;height:72px;background:linear-gradient(135deg,#229ED9,#1a7fb5);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 18px;box-shadow:0 4px 20px rgba(34,158,217,0.35)">
+          <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="white" stroke-width="1.8"><path d="M22 2L11 13"/><path d="M22 2L15 22 11 13 2 9l20-7z"/></svg>
+        </div>
+        <div style="font-size:20px;font-weight:700;color:var(--gray-900);margin-bottom:10px">Войдите через Telegram</div>
+        <div style="font-size:14px;color:var(--gray-500);line-height:1.75">
+          Напишите боту <strong>/start</strong> - он пришлёт одноразовую ссылку для входа.<br>
+          <span style="color:var(--gray-400);font-size:13px">Без пароля и регистрации.</span>
+        </div>
+      </div>
+      <a id="tg-bot-link" href="https://t.me/Convspase_bot" target="_blank" class="btn btn-primary" style="width:100%;justify-content:center;font-size:15px;padding:14px 18px;text-decoration:none;display:flex;gap:9px;background:linear-gradient(135deg,#229ED9,#1a7fb5);border-color:transparent;box-shadow:0 4px 14px rgba(34,158,217,0.3)">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13"/><path d="M22 2L15 22 11 13 2 9l20-7z"/></svg>
+        Открыть @Convspase_bot
+      </a>
+      <div id="auth-msg" class="alert hidden" style="margin-top:14px"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ APP ═══ -->
+<div id="app-screen">
+
+  <!-- ── Мобильный превью (модальное окно) ── -->
+  <div id="mobile-preview-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:2000;align-items:center;justify-content:center" onclick="if(event.target===this)closeMobilePreview()">
+    <div style="display:flex;align-items:center;gap:28px;max-height:95vh">
+
+      <!-- Рамка телефона -->
+      <div style="width:280px;height:580px;background:#111;border-radius:40px;padding:10px;box-shadow:0 0 0 2px #333,0 24px 60px rgba(0,0,0,0.8);position:relative;display:flex;flex-direction:column;flex-shrink:0">
+        <div style="width:90px;height:20px;background:#111;border-radius:0 0 14px 14px;position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:1;display:flex;align-items:center;justify-content:center;gap:5px">
+          <div style="width:7px;height:7px;border-radius:50%;background:#222"></div>
+          <div style="width:36px;height:5px;border-radius:3px;background:#222"></div>
+        </div>
+        <div id="mob-screen" style="flex:1;background:#e5e7eb;border-radius:31px;overflow:hidden;position:relative;margin-top:8px">
+          <div style="position:absolute;inset:0;background:linear-gradient(135deg,#f0f4ff 0%,#e8eaf0 100%);padding:14px">
+            <div style="height:9px;background:#cbd5e1;border-radius:4px;width:60%;margin-bottom:7px"></div>
+            <div style="height:7px;background:#e2e8f0;border-radius:4px;width:80%;margin-bottom:5px"></div>
+            <div style="height:7px;background:#e2e8f0;border-radius:4px;width:50%;margin-bottom:5px"></div>
+            <div style="height:55px;background:#cbd5e1;border-radius:8px;margin-top:10px"></div>
+          </div>
+          <!-- Шторка снизу на всю ширину -->
+          <div id="mob-wrap" style="position:absolute;bottom:0;left:0;right:0;display:flex;flex-direction:column">
+            <div id="mob-window" style="width:100%;height:290px;border-radius:13px 13px 0 0;background:#fff;box-shadow:0 -4px 24px rgba(0,0,0,0.15);display:flex;flex-direction:column;overflow:hidden;border-top:1px solid rgba(0,0,0,0.08)">
+              <div id="mob-header" style="padding:8px 10px 7px;background:#2563eb;color:#fff;display:flex;align-items:center;gap:7px;flex-shrink:0">
+                <div id="mob-avatar" style="width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;overflow:hidden">💬</div>
+                <div style="flex:1;min-width:0">
+                  <div id="mob-title" style="font-size:10px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Онлайн-консультант</div>
+                  <div style="font-size:8px;opacity:0.85;display:flex;align-items:center;gap:3px">
+                    <span id="mob-dot" style="width:4px;height:4px;border-radius:50%;background:#4ade80;display:inline-block"></span>
+                    <span id="mob-subtitle">Онлайн</span>
+                  </div>
+                </div>
+                <span style="color:rgba(255,255,255,0.6);font-size:14px;line-height:1">×</span>
+              </div>
+              <div id="mob-messages" style="flex:1;padding:7px 9px;display:flex;flex-direction:column;gap:5px;overflow-y:auto;background:#fafbfc">
+                <div style="display:flex;align-items:flex-start">
+                  <div id="mob-greeting" style="max-width:90%;padding:5px 8px;border-radius:9px 9px 9px 2px;background:#f1f5f9;color:#1e293b;font-size:9px;line-height:1.45">Привет! Чем могу помочь?</div>
+                </div>
+                <div style="display:flex;justify-content:flex-end">
+                  <div id="mob-msg-user" style="max-width:90%;padding:5px 8px;border-radius:9px 9px 2px 9px;background:#2563eb;color:#fff;font-size:9px;line-height:1.45">Расскажите об услугах</div>
+                </div>
+                <div style="display:flex;align-items:flex-start">
+                  <div style="max-width:90%;padding:5px 8px;border-radius:9px 9px 9px 2px;background:#f1f5f9;color:#1e293b;font-size:9px;line-height:1.45">Конечно! Мы помогаем с...</div>
+                </div>
+              </div>
+              <div style="display:flex;gap:4px;padding:5px 7px;border-top:1px solid #e5e7eb;flex-shrink:0;background:#fff">
+                <div style="flex:1;border:1px solid #e5e7eb;border-radius:6px;padding:4px 7px;font-size:8px;color:#94a3b8;background:#fafbfc">Напишите вопрос...</div>
+                <div id="mob-send" style="width:24px;height:24px;border-radius:6px;background:#2563eb;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+                  <svg viewBox="0 0 24 24" width="10" height="10" fill="white"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- Кнопка виджета плавает над шторкой -->
+          <div id="mob-btn" style="position:absolute;right:8px;bottom:298px;width:38px;height:38px;border-radius:50%;background:#2563eb;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(37,99,235,0.4)">
+            <svg id="mob-btn-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Панель настроек справа от телефона -->
+      <div style="background:#1e293b;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:18px;width:240px;flex-shrink:0">
+        <div style="font-size:14px;font-weight:700;color:#f1f5f9">Мобильный вид</div>
+
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <label style="font-size:11px;color:#94a3b8;font-weight:600;text-transform:uppercase;letter-spacing:0.5px">Позиция</label>
+          <select id="mob-position" onchange="updateMobPreview()" style="background:#334155;border:1px solid #475569;color:#f1f5f9;border-radius:8px;padding:7px 10px;font-size:12px;width:100%">
+            <option value="right">Справа</option>
+            <option value="left">Слева</option>
+          </select>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <label style="font-size:11px;color:#94a3b8;font-weight:600;text-transform:uppercase;letter-spacing:0.5px">Высота шторки: <span id="mob-h-val">290</span> px</label>
+          <input type="range" id="mob-height-slider" min="180" max="500" step="5" value="290" oninput="document.getElementById('mob-h-val').textContent=this.value;updateMobPreview()" style="width:100%;accent-color:#2563eb">
+          <div style="display:flex;justify-content:space-between;font-size:10px;color:#475569"><span>180</span><span>430</span></div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px">
+          <button onclick="applyMobSettings()" style="width:100%;background:#2563eb;color:#fff;border:none;border-radius:9px;padding:10px;font-size:13px;font-weight:600;cursor:pointer">Применить</button>
+          <button onclick="closeMobilePreview()" style="width:100%;background:#334155;color:#94a3b8;border:none;border-radius:9px;padding:9px;font-size:12px;cursor:pointer">Закрыть</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── Floating widget preview (видим только на вкладке Виджет) ── -->
+  <div id="wp-widget-wrap" style="position:fixed;bottom:24px;right:24px;display:none;flex-direction:column;align-items:flex-end;gap:10px;z-index:1000;pointer-events:none">
+    <div id="wp-window" style="width:320px;border-radius:16px;background:#fff;box-shadow:0 8px 40px rgba(0,0,0,0.22);display:flex;flex-direction:column;overflow:hidden;height:420px;border:1px solid rgba(0,0,0,0.08)">
+      <div id="wp-header" style="padding:12px 14px 10px;background:#2563eb;color:#fff;display:flex;align-items:center;gap:10px;flex-shrink:0">
+        <div id="wp-avatar" style="width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;overflow:hidden">💬</div>
+        <div style="flex:1;min-width:0">
+          <div id="wp-title" style="font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Онлайн-консультант</div>
+          <div style="font-size:11px;opacity:0.85;margin-top:1px;display:flex;align-items:center;gap:4px">
+            <span id="wp-dot" style="width:6px;height:6px;border-radius:50%;background:#4ade80;display:inline-block;flex-shrink:0"></span>
+            <span id="wp-subtitle">Онлайн</span>
+          </div>
+        </div>
+        <span style="color:rgba(255,255,255,0.6);font-size:20px;line-height:1;flex-shrink:0">×</span>
+      </div>
+      <div id="wp-messages" style="flex:1;padding:10px 12px;display:flex;flex-direction:column;gap:7px;overflow-y:auto;background:#fafbfc">
+        <div style="display:flex;flex-direction:column;align-items:flex-start">
+          <div id="wp-greeting" style="max-width:85%;padding:8px 11px;border-radius:12px 12px 12px 3px;background:#f1f5f9;color:#1e293b;font-size:13px;line-height:1.45">Привет! Чем могу помочь?</div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end">
+          <div id="wp-msg-user" style="max-width:85%;padding:8px 11px;border-radius:12px 12px 3px 12px;background:#2563eb;color:#fff;font-size:13px;line-height:1.45">Расскажите об услугах</div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-start">
+          <div style="max-width:85%;padding:8px 11px;border-radius:12px 12px 12px 3px;background:#f1f5f9;color:#1e293b;font-size:13px;line-height:1.45">Конечно! Мы помогаем с...</div>
+        </div>
+      </div>
+      <div id="wp-quick-replies" style="display:flex;gap:6px;flex-wrap:wrap;padding:6px 10px 2px;flex-shrink:0;background:#fff"></div>
+      <div style="display:flex;gap:7px;padding:6px 10px 8px;border-top:1px solid #e5e7eb;flex-shrink:0;background:#fff">
+        <div id="wp-input" style="flex:1;border:1px solid #e5e7eb;border-radius:9px;padding:7px 10px;font-size:12px;color:#94a3b8;background:#fafbfc">Напишите вопрос...</div>
+        <div id="wp-send" style="width:34px;height:34px;border-radius:9px;background:#2563eb;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="white"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+        </div>
+      </div>
+    </div>
+    <div id="wp-btn" style="width:54px;height:54px;border-radius:50%;background:#2563eb;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 20px rgba(37,99,235,0.4);flex-shrink:0">
+      <svg id="wp-btn-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+      </svg>
+    </div>
+  </div>
+
+  <div class="topbar">
+    <button class="topbar-mobile-menu" onclick="document.querySelector('.sidebar').classList.toggle('mobile-open')" aria-label="Меню">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    </button>
+    <div class="topbar-logo">
+      <div class="topbar-logo-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><circle cx="9" cy="10" r="1" fill="white" stroke="none"/><circle cx="12" cy="10" r="1" fill="white" stroke="none"/><circle cx="15" cy="10" r="1" fill="white" stroke="none"/></svg>
+      </div>
+      Convspace
+    </div>
+    <div class="topbar-divider"></div>
+    <div class="topbar-company-wrap" id="topbar-company-wrap">
+      <button class="topbar-company-btn" id="topbar-company-btn" onclick="toggleCompanyDropdown(event)">
+        <span class="company-dot" id="topbar-company-dot" style="background:#2563eb"></span>
+        <span id="topbar-company-name">Компания</span>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <div class="topbar-company-dropdown" id="topbar-company-dropdown"></div>
+    </div>
+    <div class="topbar-spacer"></div>
+    <div class="topbar-usage" id="topbar-usage"></div>
+    <div id="topbar-account-info" style="display:none;align-items:center;gap:8px;padding:4px 10px;background:var(--gray-50);border:1px solid var(--gray-200);border-radius:20px;font-size:12px;color:var(--gray-600);cursor:pointer" onclick="showPage('account')">
+      <div class="topbar-avatar" id="topbar-avatar" style="width:24px;height:24px;border-radius:50%;background:var(--blue-light);color:var(--blue);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;overflow:hidden;flex-shrink:0">АИ</div>
+      <span id="topbar-tg-name" style="font-weight:600;color:var(--gray-800)"></span>
+    </div>
+    <button class="btn-logout" onclick="doLogout()" title="Выйти из аккаунта" style="display:flex;align-items:center;gap:5px">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      <span class="logout-text">Выйти</span>
+    </button>
+  </div>
+
+  <div class="layout">
+    <div class="sidebar">
+      <div class="sidebar-brand">
+        <div class="sidebar-brand-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><circle cx="9" cy="10" r="1" fill="white" stroke="none"/><circle cx="12" cy="10" r="1" fill="white" stroke="none"/><circle cx="15" cy="10" r="1" fill="white" stroke="none"/></svg>
+        </div>
+        <span class="sidebar-brand-name">Convspace</span>
+      </div>
+      <div class="sidebar-section-label">Главное</div>
+      <div class="nav-item active" onclick="showPage('dashboard')" data-page="dashboard">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span>
+        Обзор
+      </div>
+      <div class="nav-item" onclick="showPage('conversations')" data-page="conversations">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+        Диалоги
+        <span id="unread-badge" style="display:none;background:#ef4444;color:#fff;font-size:10px;font-weight:700;padding:1px 6px;border-radius:10px;margin-left:auto"></span>
+      </div>
+      <div class="nav-item" onclick="showPage('analytics')" data-page="analytics">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/><line x1="2" y1="20" x2="22" y2="20"/></svg></span>
+        Аналитика
+      </div>
+      <div class="nav-item" onclick="showPage('billing')" data-page="billing">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg></span>
+        Тарифы
+      </div>
+      <div class="nav-item" onclick="showPage('referral')" data-page="referral">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+        Рефералы
+        <span id="referral-bonus-badge" style="display:none;background:var(--green);color:#fff;font-size:10px;font-weight:700;padding:1px 6px;border-radius:10px;margin-left:auto"></span>
+      </div>
+      <div class="sidebar-section-label">Настройка</div>
+      <div class="nav-item" onclick="showPage('documents')" data-page="documents">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
+        База знаний
+      </div>
+      <div class="nav-item" onclick="showPage('settings')" data-page="settings">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+        Настройки
+      </div>
+      <div class="nav-item" onclick="showPage('company')" data-page="company">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg></span>
+        Компании
+      </div>
+      <div class="nav-item" onclick="showPage('integrations')" data-page="integrations">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span>
+        Интеграции
+      </div>
+      <div class="nav-item" onclick="showPage('install')" data-page="install">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></span>
+        Установка
+      </div>
+      <div class="nav-item" onclick="showPage('test')" data-page="test">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg></span>
+        Тест виджета
+      </div>
+      <div class="nav-item" onclick="showPage('account')" data-page="account">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+        Мой аккаунт
+      </div>
+      <div class="nav-item" onclick="showPage('admin')" data-page="admin" id="admin-nav" style="display:none">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+        Суперадмин
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- DASHBOARD -->
+      <div class="page active" id="page-dashboard">
+        <div class="page-title">Обзор</div>
+        <div class="stat-grid" id="stat-grid">
+          <div class="stat-card stat-card-blue"><div class="stat-label">Всего диалогов</div><div class="stat-value" id="stat-conv">-</div></div>
+          <div class="stat-card stat-card-green"><div class="stat-label">Оставили контакт</div><div class="stat-value" id="stat-contacts">-</div></div>
+          <div class="stat-card stat-card-purple"><div class="stat-label">Кол-во сообщений</div><div class="stat-value" id="stat-total-msgs">-</div></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">UTM-источники (топ)</div>
+          <div class="card-body" id="utm-table-wrap">
+            <div style="color:var(--gray-400);font-size:14px">Загрузка...</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">Последние диалоги</div>
+          <div class="card-body" id="recent-convs" style="padding: 0 20px">
+            <div style="color:var(--gray-400);font-size:14px;padding:20px 0">Загрузка...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONVERSATIONS -->
+      <div class="page" id="page-conversations" style="max-width:100%!important">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px">
+          <div class="page-title" style="margin-bottom:0">Диалоги</div>
+          <button class="btn btn-secondary btn-sm" onclick="exportConversationsCSV()">⬇ CSV</button>
+        </div>
+        <div class="conv-grid" style="display:grid;grid-template-columns:340px 1fr;gap:16px;height:calc(100vh - 160px)">
+          <!-- Список диалогов -->
+          <div class="card" style="margin-bottom:0;display:flex;flex-direction:column;overflow:hidden">
+            <!-- Поиск + фильтры -->
+            <div style="padding:10px 12px;border-bottom:1px solid var(--gray-100);flex-shrink:0;display:flex;flex-direction:column;gap:8px">
+              <input type="text" id="conv-search" placeholder="🔍 Поиск по имени, email..." oninput="filterConvList()" style="width:100%;font-size:13px;padding:7px 10px;border:1px solid var(--gray-200);border-radius:8px;outline:none;box-sizing:border-box" />
+              <!-- Строка фильтров -->
+              <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+                <input type="date" id="conv-filter-from" onchange="applyConvFilters()" title="Дата от" style="font-size:12px;padding:5px 8px;border:1px solid var(--gray-200);border-radius:7px;flex:1;min-width:0" />
+                <span style="font-size:12px;color:var(--gray-400);flex-shrink:0">-</span>
+                <input type="date" id="conv-filter-to" onchange="applyConvFilters()" title="Дата до" style="font-size:12px;padding:5px 8px;border:1px solid var(--gray-200);border-radius:7px;flex:1;min-width:0" />
+              </div>
+              <div style="display:flex;gap:6px;align-items:center">
+                <span style="font-size:12px;color:var(--gray-500);white-space:nowrap;flex-shrink:0">Сообщений:</span>
+                <select id="conv-filter-msgs" onchange="applyConvFilters()" style="font-size:12px;padding:5px 8px;border:1px solid var(--gray-200);border-radius:7px;flex:1">
+                  <option value="">Любое кол-во</option>
+                  <option value="1">≥ 1</option>
+                  <option value="3">≥ 3</option>
+                  <option value="5">≥ 5</option>
+                  <option value="10">≥ 10</option>
+                  <option value="20">≥ 20</option>
+                </select>
+                <button onclick="resetConvFilters()" title="Сбросить фильтры" style="background:none;border:1px solid var(--gray-200);border-radius:7px;padding:5px 8px;cursor:pointer;font-size:12px;color:var(--gray-400);flex-shrink:0;white-space:nowrap">✕ Сброс</button>
+              </div>
+              <div id="conv-filter-badge" style="display:none;font-size:11px;color:var(--blue);background:#eff6ff;padding:3px 8px;border-radius:6px;width:fit-content"></div>
+            </div>
+            <div id="conv-list" style="flex:1;overflow-y:auto;padding:0">
+              <div style="color:var(--gray-400);font-size:14px;padding:20px 16px">Загрузка...</div>
+            </div>
+            <div style="padding:8px 16px;border-top:1px solid var(--gray-100);flex-shrink:0">
+              <button id="conv-load-more" class="btn btn-secondary btn-sm" style="display:none;width:100%" onclick="loadMoreConversations()">Загрузить ещё</button>
+            </div>
+          </div>
+          <!-- Просмотр диалога -->
+          <div class="card" style="margin-bottom:0;display:flex;flex-direction:column;overflow:hidden" id="conv-detail-panel">
+            <button class="conv-back-btn" onclick="closeMobileConvDetail()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+              Назад к диалогам
+            </button>
+            <div id="conv-detail-empty" style="flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;color:var(--gray-400)">
+              <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.3"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              <div style="font-size:14px">Выберите диалог слева</div>
+            </div>
+            <!-- Шапка диалога -->
+            <div id="conv-detail-header" style="display:none;padding:14px 20px;border-bottom:1px solid var(--gray-100);flex-shrink:0">
+              <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+                <div>
+                  <div style="font-weight:700;font-size:15px;color:var(--gray-900)" id="conv-detail-name">-</div>
+                  <div style="font-size:12px;color:var(--gray-400)" id="conv-detail-meta">-</div>
+                </div>
+                <div style="display:flex;gap:8px">
+                  <span id="conv-detail-status" class="badge badge-green">активен</span>
+                </div>
+              </div>
+            </div>
+            <!-- Сообщения -->
+            <div id="conv-detail-messages" style="flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px;background:var(--gray-50)"></div>
+            <!-- Поле ответа оператора -->
+            <div id="conv-detail-reply" style="display:none;padding:12px 16px;border-top:1px solid var(--gray-100);background:#fff;flex-shrink:0">
+              <div style="font-size:12px;font-weight:600;color:var(--gray-400);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.5px">Ответ оператора</div>
+              <div style="display:flex;gap:8px">
+                <textarea id="conv-reply-input" placeholder="Напишите ответ посетителю..." style="flex:1;min-height:60px;max-height:120px;resize:vertical" onkeydown="if(event.ctrlKey&&event.key==='Enter')sendOperatorReply()"></textarea>
+                <button class="btn btn-primary" style="align-self:flex-end" onclick="sendOperatorReply()">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                  Отправить
+                </button>
+              </div>
+              <div style="font-size:11px;color:var(--gray-400);margin-top:4px">Ctrl+Enter - отправить</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ANALYTICS -->
+      <div class="page" id="page-analytics">
+        <div class="page-title">Аналитика</div>
+        <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+          <button class="btn btn-secondary btn-sm" onclick="setAnalyticsPeriod(0)">Сегодня</button>
+          <button class="btn btn-secondary btn-sm" onclick="setAnalyticsPeriod(7)">7 дней</button>
+          <button class="btn btn-secondary btn-sm" onclick="setAnalyticsPeriod(30)">30 дней</button>
+          <button class="btn btn-secondary btn-sm" onclick="setAnalyticsPeriod(90)">3 месяца</button>
+          <button class="btn btn-secondary btn-sm" onclick="setAnalyticsPeriod(365)">Год</button>
+        </div>
+        <div style="display:flex;gap:12px;margin-bottom:20px;align-items:flex-end;flex-wrap:wrap">
+          <div>
+            <label style="font-size:13px;font-weight:500;color:var(--gray-600)">С</label>
+            <input type="date" id="date-from" style="width:160px;margin-top:4px" />
+          </div>
+          <div>
+            <label style="font-size:13px;font-weight:500;color:var(--gray-600)">По</label>
+            <input type="date" id="date-to" style="width:160px;margin-top:4px" />
+          </div>
+          <button class="btn btn-primary" onclick="loadAnalytics(); loadFunnel()">Применить</button>
+        </div>
+
+        <div class="stat-grid" id="analytics-stats"></div>
+
+        <!-- Воронка -->
+        <div class="card">
+          <div class="card-header">Воронка конверсии</div>
+          <div class="card-body" id="funnel-wrap">
+            <div style="color:var(--gray-400);font-size:14px">Загрузка...</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">Откуда пришли посетители</div>
+          <div class="card-body">
+            <div style="font-size:12px;color:var(--gray-400);margin-bottom:12px">
+              Показывает источники трафика - например, Instagram, Google, Яндекс. Работает если вы добавляете utm_source к ссылкам в рекламе.
+            </div>
+            <table>
+              <thead><tr><th>Источник</th><th>Канал</th><th>Кампания</th><th>Диалогов</th></tr></thead>
+              <tbody id="utm-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+            <span>Динамика по дням</span>
+            <div class="chart-view-toggle">
+              <button class="chart-view-btn active" onclick="switchChartView('chart', this)">График</button>
+              <button class="chart-view-btn" onclick="switchChartView('table', this)">Таблица</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="chart-controls">
+              <select class="chart-type-select" id="chart-type" onchange="redrawAnalyticsChart()">
+                <option value="line">Линейный</option>
+                <option value="bar">Столбчатый</option>
+              </select>
+              <div style="width:1px;height:20px;background:var(--gray-200)"></div>
+              <button class="metric-toggle m-blue active" id="mt-conv" onclick="toggleMetric('conv', this)">
+                <span class="metric-dot"></span>Диалоги
+              </button>
+              <button class="metric-toggle m-green active" id="mt-lead" onclick="toggleMetric('lead', this)">
+                <span class="metric-dot"></span>Лиды
+              </button>
+              <button class="metric-toggle m-purple active" id="mt-oper" onclick="toggleMetric('oper', this)">
+                <span class="metric-dot"></span>Оператор
+              </button>
+              <div style="flex:1"></div>
+              <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--gray-500);cursor:pointer">
+                <input type="checkbox" id="chart-pct" onchange="redrawAnalyticsChart()" style="accent-color:var(--blue)">
+                % от диалогов
+              </label>
+            </div>
+            <div class="chart-wrap" id="chart-view">
+              <canvas id="analytics-chart"></canvas>
+            </div>
+            <div id="table-view" style="display:none">
+              <table>
+                <thead><tr><th>Дата</th><th style="color:#2563eb">Диалогов</th><th style="color:#059669">Лидов</th><th style="color:#7c3aed">С оператором</th><th>Конверсия в лиды</th></tr></thead>
+                <tbody id="daily-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DOCUMENTS -->
+      <div class="page" id="page-documents">
+        <div class="page-title">База знаний</div>
+        <div class="card">
+          <div class="card-header">Загрузить документ</div>
+          <div class="card-body">
+            <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+              <div class="icon">📁</div>
+              <div style="font-weight:600;margin-bottom:4px">Перетащите файл или нажмите</div>
+              <div style="font-size:13px;color:var(--gray-600)">PDF, Word-документ, текстовый файл - до 20 МБ</div>
+              <div style="font-size:12px;color:var(--gray-400);margin-top:4px">Загрузите прайс, FAQ, описание услуг - бот будет отвечать на основе этих материалов</div>
+            </div>
+            <input type="file" id="file-input" accept=".pdf,.docx,.txt" class="hidden" onchange="uploadFile(this)" />
+            <div id="upload-msg" class="alert hidden" style="margin-top:12px"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            Загруженные документы
+            <button class="btn btn-secondary btn-sm" onclick="loadDocuments()">↻ Обновить</button>
+          </div>
+          <div class="card-body" id="doc-list" style="min-height:60px">
+            <div style="color:var(--gray-400);font-size:14px">Загрузка...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SETTINGS -->
+      <div class="page" id="page-settings">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+          <div class="page-title" style="margin-bottom:0">Настройки</div>
+          <button class="btn btn-primary" onclick="saveSettings(this)">Сохранить</button>
+        </div>
+
+        <div class="settings-tabs">
+          <button class="settings-tab active" onclick="switchSettingsTab('basic')">Основное</button>
+          <button class="settings-tab" onclick="switchSettingsTab('ai')">ИИ</button>
+          <button class="settings-tab" onclick="switchSettingsTab('widget')">Виджет</button>
+          <button class="settings-tab" onclick="switchSettingsTab('triggers')">Триггеры</button>
+        </div>
+
+        <!-- ═══ ОСНОВНОЕ ═══ -->
+        <div class="settings-panel active" id="sp-basic">
+          <div class="card">
+            <div class="card-header">Основные настройки</div>
+            <div class="card-body">
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+                <div class="form-group">
+                  <label>Подсказка в поле ввода <span class="hint-icon" data-tip="Текст, который видит клиент внутри поля для ввода сообщения, пока оно пустое. Например: «Напишите вопрос...»">?</span></label>
+                  <input type="text" id="cfg-placeholder" placeholder="Напишите вопрос..." />
+                </div>
+                <div class="form-group">
+                  <label>Задержка ответа (секунды) <span class="hint-icon" data-tip="Искусственная пауза перед ответом бота - создаёт эффект «живого» набора текста. 0 - отвечает мгновенно. Рекомендуем 1–2 секунды для естественного ощущения.">?</span></label>
+                  <div class="range-wrap">
+                    <input type="range" id="cfg-delay" min="0" max="30" value="0"
+                      oninput="document.getElementById('cfg-delay-val').textContent=this.value" />
+                    <span class="range-value" id="cfg-delay-val">0</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">Рабочие часы бота</div>
+            <div class="card-body">
+              <div class="section-desc">Задайте когда бот отвечает. Вне рабочего времени - покажет сообщение о недоступности.</div>
+              <div class="form-group">
+                <div class="toggle-wrap">
+                  <label class="toggle">
+                    <input type="checkbox" id="cfg-hours-enabled" onchange="toggleWorkingHours(this.checked)">
+                    <span class="toggle-slider"></span>
+                  </label>
+                  <div>
+                    <div class="toggle-label">Использовать рабочие часы</div>
+                    <div class="toggle-hint">Когда выключено - бот отвечает без ограничений по времени</div>
+                  </div>
+                </div>
+              </div>
+              <div id="working-hours-settings" class="hidden">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+                  <div class="form-group">
+                    <label>Начало рабочего дня</label>
+                    <input type="time" id="cfg-hours-from" value="09:00" />
+                  </div>
+                  <div class="form-group">
+                    <label>Конец рабочего дня</label>
+                    <input type="time" id="cfg-hours-to" value="18:00" />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label>Рабочие дни</label>
+                  <div class="checkbox-row">
+                    <label class="checkbox-item"><input type="checkbox" id="cfg-day-mon" checked> Пн</label>
+                    <label class="checkbox-item"><input type="checkbox" id="cfg-day-tue" checked> Вт</label>
+                    <label class="checkbox-item"><input type="checkbox" id="cfg-day-wed" checked> Ср</label>
+                    <label class="checkbox-item"><input type="checkbox" id="cfg-day-thu" checked> Чт</label>
+                    <label class="checkbox-item"><input type="checkbox" id="cfg-day-fri" checked> Пт</label>
+                    <label class="checkbox-item"><input type="checkbox" id="cfg-day-sat"> Сб</label>
+                    <label class="checkbox-item"><input type="checkbox" id="cfg-day-sun"> Вс</label>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label>Сообщение вне рабочих часов</label>
+                  <input type="text" id="cfg-hours-msg" placeholder="Сейчас мы не работаем. Напишите - ответим в рабочее время." />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">Уведомления о новых диалогах</div>
+            <div class="card-body">
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+                <div class="form-group">
+                  <label>Email для уведомлений</label>
+                  <input type="email" id="cfg-notif-email" placeholder="manager@company.ru" />
+                  <div style="font-size:12px;color:var(--gray-400);margin-top:4px">Письмо при каждом новом диалоге</div>
+                </div>
+                <div class="form-group">
+                  <label>Telegram Chat ID оператора</label>
+                  <input type="text" id="cfg-telegram" placeholder="123456789" />
+                  <div style="font-size:12px;color:var(--gray-400);margin-top:4px">Узнайте ID через @userinfobot</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">Действие при выполнении задачи</div>
+            <div class="card-body">
+              <div class="section-desc">Когда задача бота выполнена - можно отправить уведомление с кратким итогом диалога.</div>
+              <div class="form-group">
+                <label>Email для итога диалога</label>
+                <input type="email" id="cfg-task-done-email" placeholder="crm@company.ru" />
+              </div>
+              <div class="form-group">
+                <label>Описание сводки <span style="font-weight:400;color:var(--gray-400)">- по этому описанию ИИ сформирует краткий итог для уведомления</span></label>
+                <textarea id="cfg-task-done-summary" rows="2" placeholder="Укажи имя клиента, его вопрос и контакт для перезвона."></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ═══ ИИ ═══ -->
+        <div class="settings-panel" id="sp-ai">
+          <div class="card">
+            <div class="card-header">Поведение ИИ</div>
+            <div class="card-body">
+              <div class="form-group">
+                <label>Роль <span style="font-weight:400;color:var(--gray-400)">- кем является бот</span></label>
+                <textarea id="cfg-role" rows="3" placeholder="Ты - вежливый помощник компании «Название». Общайся дружелюбно от имени компании."></textarea>
+              </div>
+              <div class="form-group">
+                <label>Задача <span style="font-weight:400;color:var(--gray-400)">- что должен достичь бот в диалоге</span></label>
+                <textarea id="cfg-task" rows="3" placeholder="Твоя цель - помочь клиенту и записать контакт для менеджера."></textarea>
+              </div>
+              <div class="form-group">
+                <label>Системный промпт <span style="font-weight:400;color:var(--gray-400)">- полные инструкции (если заполнен, приоритет выше Роли и Задачи)</span></label>
+                <textarea id="cfg-prompt" rows="7" placeholder="Ты вежливый консультант компании..."></textarea>
+              </div>
+              <div class="form-group">
+                <label>Стиль ответов</label>
+                <div class="range-wrap">
+                  <span class="range-caption">Строго</span>
+                  <input type="range" id="cfg-temperature" min="0" max="10" value="7"
+                    oninput="document.getElementById('cfg-temp-val').textContent=(this.value/10).toFixed(1)" />
+                  <span class="range-caption">Свободно</span>
+                  <span class="range-value" id="cfg-temp-val">0.7</span>
+                </div>
+                <div style="font-size:12px;color:var(--gray-500);margin-top:6px;line-height:1.6">
+                  <strong>Строго</strong> - бот точно следует инструкциям, идеально для FAQ и техподдержки.<br>
+                  <strong>Свободно</strong> - чуть разнообразнее формулирует, подходит для консультаций.
+                  <br>Рекомендуем: 0.5–0.7 для большинства бизнесов.
+                </div>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+                <div class="form-group">
+                  <label>Язык ответов</label>
+                  <select id="cfg-response-language">
+                    <option value="auto">Автоматически (как пишет клиент)</option>
+                    <option value="ru">Только русский</option>
+                    <option value="en">Только английский</option>
+                    <option value="de">Только немецкий</option>
+                    <option value="fr">Только французский</option>
+                    <option value="es">Только испанский</option>
+                  </select>
+                  <div style="font-size:12px;color:var(--gray-400);margin-top:4px">Если клиент пишет на другом языке - бот всё равно ответит на выбранном</div>
+                </div>
+                <div class="form-group">
+                  <label>Максимальная длина ответа</label>
+                  <select id="cfg-max-tokens">
+                    <option value="200">Очень коротко (1-2 предложения)</option>
+                    <option value="350">Коротко (2-4 предложения)</option>
+                    <option value="500" selected>Стандартно</option>
+                    <option value="800">Подробно</option>
+                    <option value="1200">Очень подробно</option>
+                  </select>
+                  <div style="font-size:12px;color:var(--gray-400);margin-top:4px">Для FAQ лучше коротко, для консультаций - подробнее</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ═══ ВИДЖЕТ ═══ -->
+        <div class="settings-panel" id="sp-widget">
+
+          <div class="card">
+            <div class="card-header">Иконка кнопки виджета</div>
+            <div class="card-body">
+              <div class="section-desc">Выберите иконку для кнопки чата на сайте.</div>
+              <div class="icon-grid" id="widget-icon-grid">
+                <!-- иконки рендерятся через JS -->
+              </div>
+            </div>
+          </div>
+
+
+          <div class="card">
+            <div class="card-header">Оформление окна чата</div>
+            <div class="card-body">
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+                <div class="form-group">
+                  <label>Имя бота / заголовок</label>
+                  <input type="text" id="cfg-bot-name" placeholder="Онлайн-консультант" oninput="updateWidgetPreview()" />
+                </div>
+                <div class="form-group">
+                  <label>Подзаголовок (статус)</label>
+                  <input type="text" id="cfg-bot-subtitle" placeholder="Онлайн" oninput="updateWidgetPreview()" />
+                  <div style="margin-top:8px">
+                    <label class="toggle-label" style="font-size:13px">
+                      <input type="checkbox" id="cfg-show-dot" checked onchange="updateWidgetPreview()" />
+                      Показывать зелёную точку онлайн
+                    </label>
+                  </div>
+                </div>
+              </div>
+              <div class="form-group">
+                <label>Эмодзи / аватар бота</label>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px" id="avatar-emoji-picker">
+                  <button class="avatar-emoji-btn" onclick="selectBotAvatar('💬')">💬</button>
+                  <button class="avatar-emoji-btn" onclick="selectBotAvatar('🤖')">🤖</button>
+                  <button class="avatar-emoji-btn" onclick="selectBotAvatar('🎯')">🎯</button>
+                  <button class="avatar-emoji-btn" onclick="selectBotAvatar('💡')">💡</button>
+                  <button class="avatar-emoji-btn" onclick="selectBotAvatar('🙋')">🙋</button>
+                  <button class="avatar-emoji-btn" onclick="selectBotAvatar('👋')">👋</button>
+                  <button class="avatar-emoji-btn" onclick="selectBotAvatar('⭐')">⭐</button>
+                  <button class="avatar-emoji-btn" onclick="selectBotAvatar('🛎️')">🛎️</button>
+                  <button class="avatar-emoji-btn" onclick="selectBotAvatar('🧠')">🧠</button>
+                  <button class="avatar-emoji-btn" onclick="selectBotAvatar('✨')">✨</button>
+                </div>
+                <input type="hidden" id="cfg-bot-avatar-emoji" value="💬" />
+                <div style="display:flex;gap:8px;align-items:center;margin-top:4px">
+                  <input type="url" id="cfg-bot-avatar-url" placeholder="URL картинки (https://...)" style="flex:1" />
+                  <label style="display:inline-flex;align-items:center;gap:6px;padding:9px 14px;background:var(--gray-100);border:1px solid var(--gray-200);border-radius:var(--radius);cursor:pointer;font-size:13px;font-weight:500;color:var(--gray-700);white-space:nowrap;margin-bottom:0">
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    Загрузить файл
+                    <input type="file" id="cfg-bot-avatar-file" accept="image/*" style="display:none" onchange="uploadAvatarFile(this)" />
+                  </label>
+                </div>
+                <div id="avatar-upload-status" style="font-size:12px;color:var(--gray-400);margin-top:4px"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">Внешний вид</div>
+            <div class="card-body">
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+                <div class="form-group">
+                  <label>Основной цвет</label>
+                  <input type="color" id="cfg-color" value="#2563eb" oninput="updateColorPreview(this.value);updateWidgetPreview()" />
+                  <div class="color-preview" id="color-preview" style="margin-top:8px">
+                    <div class="color-preview-btn">💬</div>
+                  </div>
+                  <div style="margin-top:12px">
+                    <label style="font-size:13px;font-weight:500;color:var(--gray-700);display:block;margin-bottom:6px">Цвет текста на кнопке</label>
+                    <div style="display:flex;gap:16px">
+                      <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px">
+                        <input type="radio" name="cfg-text-color" id="cfg-text-white" value="white" checked onchange="updateWidgetPreview()" />
+                        Белый
+                      </label>
+                      <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px">
+                        <input type="radio" name="cfg-text-color" id="cfg-text-black" value="black" onchange="updateWidgetPreview()" />
+                        Чёрный
+                      </label>
+                    </div>
+                  </div>
+                </div>
+                <div>
+                  <div class="form-group">
+                    <label>Позиция на странице</label>
+                    <select id="cfg-position" onchange="updateWidgetPreview()">
+                      <option value="right">Справа</option>
+                      <option value="left">Слева</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label>Размер шрифта</label>
+                    <select id="cfg-font-size" onchange="updateWidgetPreview()">
+                      <option value="small">Маленький</option>
+                      <option value="medium" selected>Средний</option>
+                      <option value="large">Большой</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label>Сообщения начинаются</label>
+                    <select id="cfg-msg-align" onchange="updateWidgetPreview()">
+                      <option value="top">Сверху вниз</option>
+                      <option value="bottom">Снизу (последние у ввода)</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Ручные размеры -->
+              <div style="margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:16px">
+                <div class="form-group">
+                  <label>Ширина окна: <strong id="cfg-width-val">360</strong> px</label>
+                  <input type="range" id="cfg-custom-width" min="280" max="560" step="10" value="360"
+                    oninput="document.getElementById('cfg-width-val').textContent=this.value;updateWidgetPreview()" style="width:100%" />
+                  <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--gray-400)"><span>280</span><span>560</span></div>
+                </div>
+                <div class="form-group">
+                  <label>Высота окна: <strong id="cfg-height-val">520</strong> px</label>
+                  <input type="range" id="cfg-custom-height" min="300" max="750" step="10" value="520"
+                    oninput="document.getElementById('cfg-height-val').textContent=this.value;updateWidgetPreview()" style="width:100%" />
+                  <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--gray-400)"><span>300</span><span>750</span></div>
+                </div>
+              </div>
+              <!-- Скрытые поля мобильных настроек -->
+              <input type="hidden" id="cfg-mob-position" value="right">
+              <input type="hidden" id="cfg-mob-width" value="220">
+              <input type="hidden" id="cfg-mob-height" value="290">
+              <input type="hidden" id="cfg-mob-msg-align" value="top">
+
+              <div style="margin-top:16px;border-top:1px solid var(--gray-200);padding-top:14px">
+                <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+                  <div>
+                    <div style="font-size:12px;font-weight:600;color:var(--gray-700);margin-bottom:2px">Мобильная версия</div>
+                    <div id="mob-settings-summary" style="font-size:11px;color:var(--gray-400)">220×290 px · Справа</div>
+                  </div>
+                  <button onclick="openMobilePreview()" style="display:flex;align-items:center;gap:7px;background:var(--gray-900);color:#fff;border:none;border-radius:9px;padding:8px 14px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+                    Настроить
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">Автооткрытие</div>
+            <div class="card-body">
+              <div class="form-group">
+                <label>Первое сообщение виджета</label>
+                <input type="text" id="cfg-greeting" placeholder="Привет! Чем могу помочь?" oninput="updateWidgetPreview()" />
+                <div class="form-hint">Текст, который появляется при открытии чата</div>
+              </div>
+              <div class="form-group" style="margin-top:16px">
+                <div class="toggle-wrap">
+                  <label class="toggle">
+                    <input type="checkbox" id="cfg-auto-open" onchange="toggleAutoOpen(this.checked)">
+                    <span class="toggle-slider"></span>
+                  </label>
+                  <div>
+                    <div class="toggle-label">Открывать автоматически</div>
+                    <div class="toggle-hint">Виджет сам откроется через заданное время</div>
+                  </div>
+                </div>
+              </div>
+              <div id="auto-open-settings" class="hidden">
+                <div class="form-group">
+                  <label>Первое открытие через (секунды)</label>
+                  <div class="range-wrap">
+                    <input type="range" id="cfg-auto-open-delay" min="0" max="60" value="5"
+                      oninput="document.getElementById('cfg-auto-open-val').textContent=this.value" />
+                    <span class="range-value" id="cfg-auto-open-val">5</span>
+                  </div>
+                </div>
+                <div class="form-group" style="margin-top:12px">
+                  <div class="toggle-wrap">
+                    <label class="toggle">
+                      <input type="checkbox" id="cfg-auto-reopen" onchange="document.getElementById('auto-reopen-settings').classList.toggle('hidden',!this.checked)">
+                      <span class="toggle-slider"></span>
+                    </label>
+                    <div>
+                      <div class="toggle-label">Повторное открытие</div>
+                      <div class="toggle-hint">Открыть снова если посетитель закрыл виджет</div>
+                    </div>
+                  </div>
+                </div>
+                <div id="auto-reopen-settings" class="hidden" style="padding-left:16px;border-left:2px solid var(--gray-200)">
+                  <div class="form-group">
+                    <label>Пауза после закрытия (сек)</label>
+                    <div class="range-wrap">
+                      <input type="range" id="cfg-reopen-delay" min="5" max="300" step="5" value="30"
+                        oninput="document.getElementById('cfg-reopen-delay-val').textContent=this.value" />
+                      <span class="range-value" id="cfg-reopen-delay-val">30</span>
+                    </div>
+                    <div class="form-hint">Через сколько секунд после того как посетитель закрыл виджет, открыть снова</div>
+                  </div>
+                  <div class="form-group">
+                    <label>Сколько раз повторять</label>
+                    <select id="cfg-reopen-max" class="form-control" style="max-width:200px">
+                      <option value="1">1 раз</option>
+                      <option value="2">2 раза</option>
+                      <option value="3">3 раза</option>
+                      <option value="0">Без ограничений</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label>Мин. время посетителя на сайте (сек) <span class="hint-icon" data-tip="Повтор сработает только если клиент провёл на сайте не меньше этого времени с момента открытия страницы. Защита от случайных заходов. «Не важно» - повторяем всегда.">?</span></label>
+                    <div class="range-wrap">
+                      <input type="range" id="cfg-reopen-min-time" min="0" max="300" step="5" value="0"
+                        oninput="document.getElementById('cfg-reopen-min-time-val').textContent=this.value==0?'Не важно':this.value" />
+                      <span class="range-value" id="cfg-reopen-min-time-val">Не важно</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">Проактивное сообщение <span class="hint-icon" data-tip="Маленький пузырь над кнопкой виджета, который появляется сам через несколько секунд. Привлекает внимание клиента и приглашает начать диалог. Виджет при этом не открывается - только показывается подсказка.">?</span></div>
+            <div class="card-body">
+              <div class="form-group">
+                <label class="toggle-label">
+                  <input type="checkbox" id="cfg-proactive-enabled" />
+                  Показывать проактивное сообщение
+                </label>
+              </div>
+              <div class="form-group">
+                <label>Текст сообщения <span class="hint-icon" data-tip="Текст внутри пузыря. Сделайте его коротким и цепляющим - 5–10 слов. Клиент кликает на пузырь и виджет открывается.">?</span></label>
+                <input type="text" id="cfg-proactive-text" placeholder="Привет! Нужна помощь? Задайте вопрос 👋" />
+              </div>
+              <div class="form-group">
+                <label>Показать через <strong><span id="cfg-proactive-delay-val">5</span> сек</strong> <span class="hint-icon" data-tip="Через сколько секунд после загрузки страницы появится пузырь. Рекомендуем 5–15 секунд - дайте клиенту осмотреться.">?</span></label>
+                <input type="range" id="cfg-proactive-delay" min="3" max="60" value="5" step="1"
+                  oninput="document.getElementById('cfg-proactive-delay-val').textContent=this.value" />
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">Запрос контактов</div>
+            <div class="card-body">
+              <div class="section-desc">Виджет может запросить данные посетителя перед началом диалога.</div>
+              <div class="form-group">
+                <div class="toggle-wrap">
+                  <label class="toggle">
+                    <input type="checkbox" id="cfg-contacts-enabled">
+                    <span class="toggle-slider"></span>
+                  </label>
+                  <span class="toggle-label">Запрашивать контакты</span>
+                </div>
+              </div>
+              <div class="form-group">
+                <label>Заголовок формы контактов</label>
+                <input type="text" id="cfg-contacts-title" placeholder="Представьтесь, пожалуйста" />
+              </div>
+              <div class="form-group">
+                <label>Какие данные запрашивать</label>
+                <div class="checkbox-row">
+                  <label class="checkbox-item"><input type="checkbox" id="cfg-contact-name"> Имя</label>
+                  <label class="checkbox-item"><input type="checkbox" id="cfg-contact-email"> Email</label>
+                  <label class="checkbox-item"><input type="checkbox" id="cfg-contact-phone"> Телефон</label>
+                </div>
+              </div>
+              <div class="form-group">
+                <div class="toggle-wrap">
+                  <label class="toggle">
+                    <input type="checkbox" id="cfg-contacts-required">
+                    <span class="toggle-slider"></span>
+                  </label>
+                  <div>
+                    <div class="toggle-label">Контакты обязательны</div>
+                    <div class="toggle-hint">Диалог не начнётся без заполнения контактов</div>
+                  </div>
+                </div>
+              </div>
+              <div class="form-group">
+                <div class="toggle-wrap">
+                  <label class="toggle">
+                    <input type="checkbox" id="cfg-gdpr-enabled">
+                    <span class="toggle-slider"></span>
+                  </label>
+                  <div>
+                    <div class="toggle-label">Запрашивать согласие на обработку данных</div>
+                    <div class="toggle-hint">В форме появится чекбокс согласия со ссылкой на политику конфиденциальности</div>
+                  </div>
+                </div>
+              </div>
+              <div class="form-group">
+                <label>Ссылка на политику конфиденциальности</label>
+                <input type="text" id="cfg-gdpr-url" placeholder="https://example.com/privacy" />
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">Быстрые ответы</div>
+            <div class="card-body">
+              <div class="section-desc">До 5 кнопок в чате. При нажатии сообщение отправляется как если бы пользователь написал его сам.</div>
+              <div id="quick-replies-list"></div>
+              <button class="btn btn-secondary btn-sm" onclick="addQuickReply()" id="add-quick-reply-btn">+ Добавить быстрый ответ</button>
+              <div id="quick-replies-preview" class="quick-reply-preview" style="margin-top:14px"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">Социальные сети</div>
+            <div class="card-body">
+              <div class="section-desc">Ссылки на соцсети отображаются рядом с кнопкой виджета.</div>
+              <div id="social-list"></div>
+              <div style="display:flex;gap:8px;margin-top:10px;align-items:flex-end">
+                <div style="flex:0 0 150px">
+                  <select id="new-social-network">
+                    <option value="vk">ВКонтакте</option>
+                    <option value="telegram">Telegram</option>
+                    <option value="whatsapp">WhatsApp</option>
+                    <option value="instagram">Instagram</option>
+                    <option value="youtube">YouTube</option>
+                  </select>
+                </div>
+                <input type="text" id="new-social-account" placeholder="Имя аккаунта без @" style="flex:1" />
+                <button class="btn btn-secondary btn-sm" onclick="addSocialLink()">+ Добавить</button>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header">Follow-up</div>
+            <div class="card-body">
+              <div class="section-desc">Автоматическое сообщение, если посетитель перестал отвечать.</div>
+              <label class="toggle-row">
+                <span>Включить Follow-up</span>
+                <label class="toggle"><input type="checkbox" id="cfg-followup-enabled" onchange="document.getElementById('followup-settings').style.display=this.checked?'block':'none'"><span class="slider"></span></label>
+              </label>
+              <div id="followup-settings" style="display:none;margin-top:14px">
+                <div class="form-group">
+                  <label>Отправить через <strong><span id="cfg-followup-delay-val">5</span> мин</strong> после последнего ответа бота</label>
+                  <input type="range" id="cfg-followup-delay" min="1" max="60" value="5" step="1"
+                    oninput="document.getElementById('cfg-followup-delay-val').textContent=this.value" style="margin-top:8px" />
+                </div>
+                <div class="form-group" style="margin-top:12px">
+                  <label>Максимум повторов</label>
+                  <select id="cfg-followup-max" style="width:80px;margin-top:6px">
+                    <option value="1">1</option>
+                    <option value="2">2</option>
+                    <option value="3">3</option>
+                  </select>
+                </div>
+                <div class="form-group" style="margin-top:12px">
+                  <label>Режим</label>
+                  <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+                    <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:normal">
+                      <input type="radio" name="followup-mode" id="cfg-followup-mode-fixed" value="fixed" onchange="updateFollowupMode()"> Фиксированное сообщение
+                    </label>
+                    <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:normal">
+                      <input type="radio" name="followup-mode" id="cfg-followup-mode-ai" value="ai" onchange="updateFollowupMode()"> AI генерирует по инструкции
+                    </label>
+                  </div>
+                </div>
+                <div id="followup-fixed-block" style="margin-top:12px">
+                  <label>Текст сообщения</label>
+                  <textarea id="cfg-followup-text" rows="2" style="width:100%;resize:vertical;margin-top:6px" placeholder="Привет! Если есть вопросы - я здесь, готов помочь 😊"></textarea>
+                </div>
+                <div id="followup-ai-block" style="margin-top:12px;display:none">
+                  <label>Инструкция для AI</label>
+                  <textarea id="cfg-followup-instruction" rows="3" style="width:100%;resize:vertical;margin-top:6px" placeholder="Исходя из контекста диалога, напомни о себе и предложи помочь с тем, что спрашивал клиент. Будь кратким."></textarea>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ═══ ТРИГГЕРЫ ═══ -->
+        <div class="settings-panel" id="sp-triggers">
+          <div class="card">
+            <div class="card-header">Триггеры по стоп-словам</div>
+            <div class="card-body">
+              <div class="section-desc">Когда пользователь напишет одно из этих слов - автоматически сработает действие.</div>
+              <div id="stop-words-list"></div>
+              <div class="trigger-add-form">
+                <input type="text" id="new-stop-word" placeholder="Слово или фраза (напр: оператор)" style="min-width:180px" />
+                <select id="new-stop-action" onchange="updateTriggerForm('stop')">
+                  <option value="handoff">Передать оператору</option>
+                  <option value="message">Показать сообщение</option>
+                </select>
+                <select id="new-stop-notify" style="display:none" onchange="updateTriggerForm('stop')">
+                  <option value="personal">В личку оператора</option>
+                  <option value="group">В группу Telegram</option>
+                  <option value="integrations">Из настроек интеграций</option>
+                </select>
+                <input type="text" id="new-stop-group-id" placeholder="ID группы (напр: -100123456)" style="display:none;max-width:200px" />
+                <input type="text" id="new-stop-text" placeholder="Текст сообщения" style="display:none" />
+                <button class="btn btn-secondary btn-sm" onclick="addStopWord()">+ Добавить</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">Триггеры по количеству сообщений</div>
+            <div class="card-body">
+              <div class="section-desc">Автоматическое действие при достижении определённого количества сообщений в диалоге.</div>
+              <div id="msg-count-list"></div>
+              <div class="trigger-add-form">
+                <input type="number" id="new-msg-count" placeholder="Кол-во сообщений" min="1" max="100" style="max-width:150px" />
+                <select id="new-msg-action" onchange="updateTriggerForm('msg')">
+                  <option value="handoff">Передать оператору</option>
+                  <option value="message">Показать сообщение</option>
+                </select>
+                <select id="new-msg-notify" style="display:none" onchange="updateTriggerForm('msg')">
+                  <option value="personal">В личку оператора</option>
+                  <option value="group">В группу Telegram</option>
+                  <option value="integrations">Из настроек интеграций</option>
+                </select>
+                <input type="text" id="new-msg-group-id" placeholder="ID группы (напр: -100123456)" style="display:none;max-width:200px" />
+                <input type="text" id="new-msg-text" placeholder="Текст сообщения" style="display:none" />
+                <button class="btn btn-secondary btn-sm" onclick="addMsgCountTrigger()">+ Добавить</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">Автозахват контактов из переписки</div>
+            <div class="card-body">
+              <div class="section-desc">Когда посетитель пишет номер телефона или email прямо в чат - виджет автоматически распознаёт их и создаёт лид. Лид уходит в Telegram, Bitrix24, AmoCRM и на почту - так же, как при заполнении формы. Работает один раз на диалог.</div>
+              <div class="form-group" style="margin-top:12px">
+                <label style="display:flex;align-items:center;gap:10px;cursor:pointer;margin-bottom:10px">
+                  <input type="checkbox" id="cfg-auto-capture-phone" />
+                  <div>
+                    <div style="font-weight:500">Распознавать номер телефона</div>
+                    <div style="font-size:12px;color:var(--gray-400)">Поддерживает форматы: +7, 8, без кода страны</div>
+                  </div>
+                </label>
+                <label style="display:flex;align-items:center;gap:10px;cursor:pointer">
+                  <input type="checkbox" id="cfg-auto-capture-email" />
+                  <div>
+                    <div style="font-weight:500">Распознавать email-адрес</div>
+                    <div style="font-size:12px;color:var(--gray-400)">Определяется по формату user@domain.com</div>
+                  </div>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">Уведомления оператора в Telegram</div>
+            <div class="card-body">
+              <div class="section-desc">После перехвата диалога оператором, когда посетитель пишет сообщение, виджет может не беспокоить вас сразу - особенно если вы ведёте беседу прямо в дашборде. Уведомление оператору в Telegram придёт только если вы не ответили в течение заданного времени.</div>
+              <div class="form-group" style="margin-top:12px">
+                <label style="display:flex;align-items:center;gap:10px;cursor:pointer">
+                  <input type="checkbox" id="cfg-operator-delay-enabled" onchange="document.getElementById('cfg-operator-delay-wrap').style.display=this.checked?'flex':'none'" />
+                  <span>Включить задержку уведомления</span>
+                </label>
+              </div>
+              <div id="cfg-operator-delay-wrap" class="form-group" style="margin-top:12px;display:none">
+                <label>Задержка перед отправкой <span class="hint-icon" data-tip="Если вы ответили в дашборде раньше - уведомление в Telegram не придёт вообще.">?</span></label>
+                <div class="range-wrap">
+                  <input type="range" id="cfg-operator-delay" min="1" max="60" value="10"
+                    oninput="document.getElementById('cfg-operator-delay-val').textContent=this.value" />
+                  <span class="range-val" id="cfg-operator-delay-val">10</span>
+                  <span style="margin-left:4px;color:var(--gray-400)">мин</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="settings-msg" class="alert hidden" style="margin-top:16px"></div>
+      </div>
+
+      <!-- INSTALL -->
+      <div class="page" id="page-install">
+        <div class="page-title">Установка на сайт</div>
+        <div class="card">
+          <div class="card-header">Код для вставки</div>
+          <div class="card-body">
+            <p style="font-size:14px;color:var(--gray-600);margin-bottom:12px">
+              Вставьте этот код перед закрывающим тегом <code>&lt;/body&gt;</code> на каждой странице сайта:
+            </p>
+            <div class="snippet-box" id="snippet-box">
+              Загрузка...
+              <button class="copy-btn" onclick="copySnippet()">Скопировать</button>
+            </div>
+            <div style="margin-top:16px;padding:14px;background:var(--blue-light);border-radius:10px;font-size:13px;color:var(--blue)">
+              <strong>UTM-метки захватываются автоматически</strong> - если посетитель пришёл по ссылке с utm_source, utm_medium и т.д., эти данные сохранятся в аналитике.
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">Логи виджета</div>
+          <div class="card-body">
+            <p style="font-size:13px;color:var(--gray-600);margin-bottom:16px">
+              Скачайте CSV-файл со статистикой: все диалоги, лиды, страницы, UTM-источники.
+            </p>
+            <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+              <button class="btn btn-secondary" onclick="downloadLogs()">Скачать CSV с диалогами</button>
+              <div id="logs-status" style="font-size:13px;color:var(--gray-500)"></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- BILLING -->
+      <div class="page" id="page-billing">
+        <div class="page-title">Тарифы</div>
+        <div id="billing-payment-msg" style="display:none" class="alert alert-success"></div>
+
+        <!-- Текущий план -->
+        <div class="card" style="border-left:3px solid var(--blue);margin-bottom:24px">
+          <div class="card-body">
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+              <div>
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+                  <span id="billing-plan-name" style="font-size:18px;font-weight:700;color:var(--gray-900)">Старт</span>
+                  <span style="background:var(--blue-light);color:var(--blue);font-size:12px;font-weight:600;padding:3px 10px;border-radius:20px">Активен</span>
+                </div>
+                <div style="font-size:14px;color:var(--gray-600)">
+                  Использовано: <strong id="billing-used">0</strong> из <strong id="billing-limit">2 000</strong> сообщений в месяц
+                </div>
+                <div id="billing-expiry" style="font-size:13px;margin-top:4px"></div>
+                <div class="progress-wrap" style="margin-top:10px;max-width:320px">
+                  <div class="progress-bar" id="billing-progress" style="width:0%"></div>
+                </div>
+              </div>
+              <button onclick="showPage('billing'); document.querySelector('#billing-card-standard_1')?.scrollIntoView({behavior:'smooth'})" class="btn btn-primary">Обновить тариф</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Тарифные планы - 3 колонки -->
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px;max-width:860px" class="billing-plans-grid">
+
+          <!-- Пробный -->
+          <div class="billing-plan" id="billing-card-trial">
+            <div class="billing-plan-name" style="font-size:13px;font-weight:700;color:var(--gray-500);text-transform:uppercase;letter-spacing:.5px">Пробный</div>
+            <div class="billing-plan-price" style="font-size:22px">Бесплатно</div>
+            <div class="billing-plan-period">3 дня · без карты</div>
+            <ul class="billing-plan-features">
+              <li>Все функции Стандарта</li>
+              <li>Полная настройка виджета</li>
+              <li>База знаний</li>
+              <li>Аналитика и лиды</li>
+              <li>Telegram-уведомления</li>
+            </ul>
+            <div id="billing-btn-trial" class="billing-plan-current">Текущий</div>
+          </div>
+
+          <!-- Стандарт -->
+          <div class="billing-plan billing-plan-featured" id="billing-card-standard_1">
+            <div class="billing-plan-badge">Основной тариф</div>
+            <div class="billing-plan-name" style="font-size:13px;font-weight:700;color:var(--blue);text-transform:uppercase;letter-spacing:.5px">Стандарт</div>
+            <div class="billing-plan-price" style="font-size:22px" id="billing-selected-price">3 500 ₽</div>
+            <div class="billing-plan-period" id="billing-selected-period">в месяц</div>
+            <ul class="billing-plan-features">
+              <li>2 000 сообщений / мес</li>
+              <li>Виджет с полной настройкой</li>
+              <li>База знаний без ограничений</li>
+              <li>Сбор лидов и аналитика</li>
+              <li>Подключение оператора</li>
+              <li>Telegram-уведомления</li>
+              <li>AmoCRM / Bitrix24</li>
+            </ul>
+            <!-- Выбор периода -->
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">
+              <button class="period-btn active" onclick="selectPeriod('standard_1',this)">1 мес</button>
+              <button class="period-btn" onclick="selectPeriod('standard_2',this)">2 мес <span style="color:#16a34a;font-size:11px">−10%</span></button>
+              <button class="period-btn" onclick="selectPeriod('standard_3',this)">3 мес <span style="color:#16a34a;font-size:11px">−15%</span></button>
+              <button class="period-btn" onclick="selectPeriod('standard_6',this)">6 мес <span style="color:#16a34a;font-size:11px">−30%</span></button>
+            </div>
+            <!-- Бонусный баланс -->
+            <div id="billing-bonus-row" style="display:none;align-items:center;gap:8px;margin-bottom:8px;font-size:13px">
+              <input type="checkbox" id="use-bonus-checkbox" onchange="updateBillingTotal()" style="width:auto;accent-color:var(--blue)" />
+              <label for="use-bonus-checkbox" style="font-weight:500;cursor:pointer">
+                Бонус: <span id="billing-bonus-available" style="color:var(--blue)">0 ₽</span>
+              </label>
+            </div>
+            <div id="billing-total-row" style="font-size:13px;color:var(--gray-500);margin-bottom:8px;display:none">
+              Итого: <strong id="billing-total-amount" style="color:var(--gray-900)">-</strong>
+            </div>
+            <button id="billing-btn-pay" class="btn btn-primary billing-plan-btn" onclick="startPaymentSelected()">Оплатить картой</button>
+          </div>
+
+          <!-- Индивидуальный -->
+          <div class="billing-plan" id="billing-card-individual">
+            <div class="billing-plan-name" style="font-size:13px;font-weight:700;color:var(--gray-500);text-transform:uppercase;letter-spacing:.5px">Индивидуальный</div>
+            <div class="billing-plan-price" style="font-size:16px;line-height:1.3;padding-top:4px">Цена по<br>договорённости</div>
+            <div class="billing-plan-period">персональные условия</div>
+            <ul class="billing-plan-features">
+              <li>Неограниченные сообщения</li>
+              <li>Несколько виджетов</li>
+              <li>Настройка под ключ</li>
+              <li>Персональный менеджер</li>
+              <li>Приоритетная поддержка</li>
+              <li>SLA и отчёты</li>
+            </ul>
+            <a href="https://t.me/vladislove_mol" target="_blank" id="billing-btn-individual" class="btn btn-secondary billing-plan-btn" style="text-decoration:none;display:block;text-align:center">Обсудить условия</a>
+          </div>
+
+        </div>
+
+        <div style="font-size:13px;color:var(--gray-400);margin-top:8px">
+          Для подключения тарифа «Индивидуальный» или оплаты по счёту - напишите в <a href="https://t.me/vladislove_mol" target="_blank" style="color:var(--blue)">Telegram</a>
+        </div>
+      </div>
+
+      <!-- REFERRAL -->
+      <div class="page" id="page-referral">
+        <div class="page-title">Реферальная программа</div>
+
+        <!-- Ваша ссылка -->
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-header">Ваша реферальная ссылка</div>
+          <div class="card-body">
+            <div style="font-size:13px;color:var(--gray-500);margin-bottom:14px;line-height:1.7">
+              Поделитесь ссылкой - за <strong>каждую оплату</strong> приглашённого вы получаете <strong>20%</strong> на бонусный баланс. Бонус приходит при каждом продлении, не только при первом платеже.
+            </div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <input type="text" id="ref-link-full" readonly style="flex:1;background:var(--gray-50);font-size:13px" placeholder="Загрузка..." />
+              <button class="btn btn-secondary" onclick="copyReferralLink()">Скопировать</button>
+            </div>
+            <div style="margin-top:10px;font-size:13px;color:var(--gray-500)">
+              Ваш код: <strong id="ref-code-display" style="font-family:monospace;font-size:14px;color:var(--blue)">-</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Бонусный баланс -->
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-header">Бонусный баланс</div>
+          <div class="card-body">
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px">
+              <div>
+                <div style="font-size:36px;font-weight:800;color:var(--blue);letter-spacing:-1px" id="ref-bonus-balance">0 ₽</div>
+                <div style="font-size:13px;color:var(--gray-400);margin-top:4px">Всего заработано: <span id="ref-total-earned">0 ₽</span></div>
+                <div style="font-size:12px;color:var(--gray-400);margin-top:2px">Вывод доступен от 5 000 ₽ · Тратьте на оплату тарифа</div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button class="btn btn-secondary" onclick="showPage('billing')">Оплатить тариф со скидкой</button>
+                <button class="btn btn-primary" id="ref-withdraw-btn" onclick="requestWithdrawal()" disabled>Вывести</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Статистика -->
+        <div class="stat-grid" style="margin-bottom:16px">
+          <div class="stat-card">
+            <div class="stat-label">Привлечено пользователей</div>
+            <div class="stat-value" id="ref-count">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Всего заработано</div>
+            <div class="stat-value" id="ref-total-earned-stat">0 ₽</div>
+          </div>
+        </div>
+
+        <!-- История начислений -->
+        <div class="card">
+          <div class="card-header">История начислений</div>
+          <div class="card-body" style="padding:0">
+            <table>
+              <thead>
+                <tr>
+                  <th>Дата</th>
+                  <th>Тариф</th>
+                  <th>Сумма оплаты</th>
+                  <th>Ваш бонус (20%)</th>
+                </tr>
+              </thead>
+              <tbody id="ref-bonuses-tbody">
+                <tr><td colspan="4" style="text-align:center;color:var(--gray-400);padding:28px">Начислений пока нет</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="referral-withdraw-msg" style="display:none;margin-top:12px" class="alert alert-success"></div>
+      </div>
+
+      <!-- INTEGRATIONS -->
+      <div class="page" id="page-integrations">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+          <div class="page-title" style="margin-bottom:0">Интеграции</div>
+          <button class="btn btn-primary" onclick="saveIntegrations(this)">Сохранить</button>
+        </div>
+
+        <!-- Telegram -->
+        <div class="card">
+          <div class="card-header">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-3px;margin-right:6px"><path d="M22 2L11 13"/><path d="M22 2L15 22 11 13 2 9l20-7z"/></svg>
+            Telegram уведомления
+          </div>
+          <div class="card-body">
+            <p style="font-size:13px;color:var(--gray-600);margin-bottom:18px">
+              Получайте уведомления о новых лидах и диалогах прямо в Telegram-группу вашей команды.
+            </p>
+
+            <div class="integration-step">
+              <div class="step-num">1</div>
+              <div class="step-body">
+                <div class="step-title">Добавьте @Convspase_bot в Telegram-группу</div>
+                <div class="step-desc" style="margin-bottom:10px">Откройте вашу группу → Добавить участника → найдите и добавьте <strong>@Convspase_bot</strong></div>
+                <a href="https://t.me/Convspase_bot" target="_blank" class="btn btn-secondary" style="font-size:13px;display:inline-block;text-decoration:none">Открыть @Convspase_bot</a>
+              </div>
+            </div>
+
+            <div class="integration-step">
+              <div class="step-num">2</div>
+              <div class="step-body">
+                <div class="step-title">Укажите Chat ID группы</div>
+                <div class="step-desc" style="margin-bottom:10px">
+                  Добавьте в группу <a href="https://t.me/myidbot" target="_blank">@myidbot</a>, отправьте команду <code>/getgroupid</code> - получите ID вида <code>-100123456789</code>. После этого @myidbot можно удалить.
+                </div>
+                <input type="text" id="tg-leads-chat-id" placeholder="-100123456789" style="max-width:320px" />
+              </div>
+            </div>
+
+            <div class="form-group" style="margin-top:16px">
+              <label>Уведомлять о событиях</label>
+              <div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
+                <label style="display:flex;align-items:center;gap:8px;font-weight:400;cursor:pointer">
+                  <input type="checkbox" id="tg-evt-lead" checked /> Новый лид (форма контактов заполнена)
+                </label>
+                <label style="display:flex;align-items:center;gap:8px;font-weight:400;cursor:pointer">
+                  <input type="checkbox" id="tg-evt-conv" /> Начало нового диалога
+                </label>
+              </div>
+            </div>
+
+            <div class="form-group" style="margin-top:20px;padding-top:16px;border-top:1px solid var(--gray-100)">
+              <label>Шаблон сообщения о лиде</label>
+              <div style="font-size:12px;color:var(--gray-500);margin-bottom:8px">Оставьте пустым для стандартного. Переменные: <code>{email}</code> <code>{phone}</code> <code>{page}</code> <code>{utm_source}</code> <code>{utm_medium}</code> <code>{utm_campaign}</code> <code>{dialog}</code> - полный диалог</div>
+              <textarea id="tg-lead-template" rows="6" placeholder="🎯 Новый лид!&#10;Email: {email}&#10;Телефон: {phone}&#10;Страница: {page}&#10;Источник: {utm_source}&#10;&#10;Диалог:&#10;{dialog}" style="width:100%;resize:vertical;font-size:13px;line-height:1.6;font-family:inherit"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Google Sheets -->
+        <div class="card">
+          <div class="card-header">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-3px;margin-right:6px"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+            Google Таблицы / Вебхук
+          </div>
+          <div class="card-body">
+            <p style="font-size:13px;color:var(--gray-600);margin-bottom:16px">
+              Автоматически отправляйте лиды в Google Таблицы, Zapier, Make.com или любой другой сервис через вебхук.
+            </p>
+
+            <!-- Главное: поле URL + тест -->
+            <div class="form-group">
+              <label>Webhook URL</label>
+              <div style="display:flex;gap:8px">
+                <input type="url" id="sheets-webhook-url" placeholder="https://script.google.com/macros/s/.../exec" style="flex:1" />
+                <button class="btn btn-secondary" onclick="testWebhook()">Тест</button>
+              </div>
+              <div id="webhook-test-status" style="margin-top:8px;font-size:13px"></div>
+            </div>
+
+            <div class="form-group">
+              <label>Отправлять при событиях</label>
+              <div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
+                <label style="display:flex;align-items:center;gap:8px;font-weight:400;cursor:pointer">
+                  <input type="checkbox" id="webhook-evt-lead" checked /> Новый лид (форма контактов)
+                </label>
+                <label style="display:flex;align-items:center;gap:8px;font-weight:400;cursor:pointer">
+                  <input type="checkbox" id="webhook-evt-conv" /> Начало нового диалога
+                </label>
+              </div>
+            </div>
+
+            <!-- Инструкция для Google Таблиц (свёрнутая) -->
+            <details style="margin-top:8px">
+              <summary style="font-size:13px;color:var(--blue);cursor:pointer;font-weight:500;user-select:none">Как подключить Google Таблицы?</summary>
+              <div style="margin-top:12px;display:flex;flex-direction:column;gap:16px">
+                <div class="integration-step">
+                  <div class="step-num">1</div>
+                  <div class="step-body">
+                    <div class="step-title">Создайте Google Таблицу и Apps Script</div>
+                    <div class="step-desc">Откройте таблицу → <strong>Расширения → Apps Script</strong>, вставьте код и нажмите Сохранить:</div>
+                    <pre class="code-block">function doPost(e) {
+  var sheet = SpreadsheetApp.getActiveSheet();
+  var d = JSON.parse(e.postData.contents);
+  if (d.event === 'new_lead') {
+    sheet.appendRow([
+      new Date(d.timestamp),
+      d.name, d.email, d.phone,
+      d.page_url, d.utm_source
+    ]);
+  }
+  return ContentService.createTextOutput('ok');
+}</pre>
+                  </div>
+                </div>
+                <div class="integration-step">
+                  <div class="step-num">2</div>
+                  <div class="step-body">
+                    <div class="step-title">Разверните как Web App</div>
+                    <div class="step-desc">Нажмите <strong>Развернуть → Новое развёртывание</strong> → тип: <strong>Web App</strong>, доступ: <strong>Все</strong>. Скопируйте URL и вставьте выше.</div>
+                  </div>
+                </div>
+              </div>
+            </details>
+          </div>
+        </div>
+
+        <!-- AmoCRM прямая интеграция -->
+        <div class="card">
+          <div class="card-header">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-3px;margin-right:6px"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            AmoCRM <span style="font-size:11px;font-weight:600;color:var(--green);background:var(--green-light);border-radius:20px;padding:2px 8px;margin-left:6px">Прямая интеграция</span>
+          </div>
+          <div class="card-body">
+            <p style="font-size:13px;color:var(--gray-600);margin-bottom:16px">
+              Лиды создаются напрямую в AmoCRM через API - без Zapier и Make.
+            </p>
+
+            <div class="integration-step">
+              <div class="step-num">1</div>
+              <div class="step-body">
+                <div class="step-title">Получите Access Token в AmoCRM</div>
+                <div class="step-desc">
+                  Перейдите в AmoCRM: Настройки → Интеграции → Создать интеграцию → выберите права на лиды.
+                  Или используйте долгосрочный токен из раздела <strong>API</strong> вашего аккаунта.
+                </div>
+              </div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:4px">
+              <div class="form-group">
+                <label>Название вашего аккаунта AmoCRM</label>
+                <input type="text" id="amocrm-subdomain" placeholder="mycompany" />
+                <div style="font-size:12px;color:var(--gray-500);margin-top:4px;line-height:1.5">
+                  Это первая часть адреса вашего AmoCRM.<br>
+                  Например, если вы заходите на <strong>mycompany.amocrm.ru</strong>,<br>
+                  то вводите: <strong>mycompany</strong>
+                </div>
+              </div>
+              <div class="form-group">
+                <label>Секретный ключ (Access Token)</label>
+                <input type="password" id="amocrm-token" placeholder="Длинный код из настроек AmoCRM" />
+                <div style="font-size:12px;color:var(--gray-500);margin-top:4px;line-height:1.5">
+                  Найдёте в AmoCRM:<br>
+                  Настройки → Интеграции → API → Long-lived token
+                </div>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;margin-top:4px">
+              <button class="btn btn-secondary" onclick="verifyAmoCRM()">Проверить подключение</button>
+              <span id="amocrm-verify-status" style="font-size:13px"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bitrix24 OAuth -->
+        <div class="card">
+          <div class="card-header">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-3px;margin-right:6px"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+            Bitrix24
+            <span id="b24-badge" style="font-size:11px;font-weight:600;color:var(--gray-500);background:var(--gray-100);border-radius:20px;padding:2px 8px;margin-left:6px">Не подключено</span>
+          </div>
+          <div class="card-body">
+
+            <!-- Блок подключения (видим когда не подключено) -->
+            <div id="b24-connect-panel">
+              <p style="font-size:13px;color:var(--gray-600);margin-bottom:16px">
+                Лиды из виджета автоматически попадают в CRM Bitrix24. Подключите через OAuth - без ручных токенов.
+              </p>
+              <div class="form-group">
+                <label>Адрес вашего портала Bitrix24</label>
+                <div style="display:flex;gap:8px">
+                  <input type="text" id="b24-portal-input" placeholder="mycompany.bitrix24.ru" style="flex:1" />
+                  <button class="btn btn-primary" onclick="connectBitrix24()">Авторизоваться</button>
+                </div>
+                <div style="font-size:12px;color:var(--gray-400);margin-top:6px">Введите адрес без https:// и без слеша в конце</div>
+              </div>
+              <div id="b24-connect-error" style="font-size:13px;color:var(--red);margin-top:4px;display:none"></div>
+            </div>
+
+            <!-- Блок настроек (видим когда подключено) -->
+            <div id="b24-config-panel" style="display:none">
+              <div style="display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--green-light);border-radius:8px;margin-bottom:20px">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="var(--green)" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                <span style="font-size:13px;color:var(--green);font-weight:600">Подключено к <span id="b24-portal-name"></span></span>
+                <button onclick="disconnectBitrix24()" style="margin-left:auto;font-size:12px;color:var(--red);background:none;border:none;cursor:pointer;padding:0">Отключить</button>
+              </div>
+
+              <div class="form-group">
+                <label>Куда создавать записи</label>
+                <select id="b24-entity-type" onchange="onB24EntityChange()">
+                  <option value="lead">Лиды (CRM → Лиды)</option>
+                  <option value="deal">Сделки (CRM → Сделки)</option>
+                </select>
+              </div>
+
+              <div class="form-group" id="b24-funnel-group" style="display:none">
+                <label>Воронка</label>
+                <select id="b24-funnel-id" onchange="loadB24Stages()">
+                  <option value="">Загрузка...</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label>Стадия / Статус при создании</label>
+                <select id="b24-status-id">
+                  <option value="">Загрузка...</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label>Маппинг полей виджета → Bitrix24</label>
+                <div style="font-size:12px;color:var(--gray-500);margin-bottom:8px">Оставьте пустым чтобы не передавать поле</div>
+                <table style="width:100%;border-collapse:collapse;font-size:13px">
+                  <thead><tr style="color:var(--gray-500)"><td style="padding:4px 8px">Поле виджета</td><td style="padding:4px 8px">Поле Bitrix24</td></tr></thead>
+                  <tbody>
+                    <tr><td style="padding:4px 8px">Имя</td><td style="padding:4px 4px"><input id="b24-f-name" value="NAME" style="width:100%;font-size:12px" /></td></tr>
+                    <tr><td style="padding:4px 8px">Email</td><td style="padding:4px 4px"><input id="b24-f-email" value="EMAIL" style="width:100%;font-size:12px" /></td></tr>
+                    <tr><td style="padding:4px 8px">Телефон</td><td style="padding:4px 4px"><input id="b24-f-phone" value="PHONE" style="width:100%;font-size:12px" /></td></tr>
+                    <tr><td style="padding:4px 8px">Страница</td><td style="padding:4px 4px"><input id="b24-f-page_url" value="SOURCE_DESCRIPTION" style="width:100%;font-size:12px" /></td></tr>
+                    <tr><td style="padding:4px 8px">UTM Source</td><td style="padding:4px 4px"><input id="b24-f-utm_source" value="UTM_SOURCE" style="width:100%;font-size:12px" /></td></tr>
+                    <tr><td style="padding:4px 8px">UTM Medium</td><td style="padding:4px 4px"><input id="b24-f-utm_medium" value="UTM_MEDIUM" style="width:100%;font-size:12px" /></td></tr>
+                    <tr><td style="padding:4px 8px">UTM Campaign</td><td style="padding:4px 4px"><input id="b24-f-utm_campaign" value="UTM_CAMPAIGN" style="width:100%;font-size:12px" /></td></tr>
+                    <tr><td style="padding:4px 8px">История чата</td><td style="padding:4px 4px"><input id="b24-f-chat" value="COMMENTS" style="width:100%;font-size:12px" /></td></tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
+                <button class="btn btn-primary" onclick="saveB24Settings()">Сохранить настройки</button>
+                <button class="btn btn-secondary" onclick="testB24()">Тестовый лид</button>
+                <span id="b24-save-status" style="font-size:13px"></span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <div id="integrations-msg" class="alert hidden" style="margin-top:4px"></div>
+      </div>
+
+      <!-- COMPANIES -->
+      <div class="page" id="page-company">
+        <div class="page-title" id="company-page-title">Компания</div>
+
+        <!-- Переключатель компаний -->
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-header" style="display:flex;align-items:center;justify-content:space-between">
+            <span id="company-page-name">-</span>
+            <span id="company-role-label" style="font-size:12px;color:var(--gray-400)"></span>
+          </div>
+          <div class="card-body">
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <input type="text" id="company-name-input" placeholder="Название компании" style="flex:1;min-width:180px" />
+              <button class="btn btn-primary" onclick="saveCompanyName(this)">Сохранить</button>
+              <button class="btn btn-secondary" onclick="createCompany()">+ Новая компания</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Пригласить администратора -->
+        <div class="card" style="margin-bottom:16px" id="company-invite-card">
+          <div class="card-header">Пригласить администратора</div>
+          <div class="card-body">
+            <div style="font-size:13px;color:var(--gray-600);margin-bottom:14px;line-height:1.6">
+              Администратор получает полный доступ к компании: диалоги, настройки, база знаний, аналитика. Ссылка действует 7 дней, одноразовая.
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <input type="text" id="company-invite-input" readonly style="flex:1;min-width:200px;background:var(--gray-50);font-size:12px;font-family:monospace" placeholder="Нажмите «Создать ссылку»" />
+              <button class="btn btn-primary" onclick="createCompanyInvite(this)" style="white-space:nowrap">Создать ссылку</button>
+              <button class="btn btn-secondary" onclick="copyCompanyInvite()" style="white-space:nowrap">Скопировать</button>
+            </div>
+            <div id="company-invite-msg" class="alert hidden" style="margin-top:8px"></div>
+          </div>
+        </div>
+
+        <!-- Вступить по ссылке -->
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-header">Вступить в компанию по приглашению</div>
+          <div class="card-body">
+            <div style="font-size:13px;color:var(--gray-600);margin-bottom:14px">
+              Если вам прислали ссылку-приглашение - вставьте её сюда:
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <input type="text" id="join-invite-input" placeholder="https://convspace.ru/app?invite=..." style="flex:1;min-width:200px;font-size:13px" />
+              <button class="btn btn-primary" onclick="joinByInviteLink(this)" style="white-space:nowrap">Вступить</button>
+            </div>
+            <div id="join-invite-msg" class="alert hidden" style="margin-top:8px"></div>
+          </div>
+        </div>
+
+        <!-- Члены компании -->
+        <div class="card">
+          <div class="card-header" style="display:flex;align-items:center;justify-content:space-between">
+            <span>Члены компании</span>
+            <button class="btn btn-secondary btn-sm" onclick="loadCompanyPage()">↻ Обновить</button>
+          </div>
+          <div id="company-members-list" style="padding:0 20px">
+            <div style="color:var(--gray-400);font-size:14px;padding:20px 0">Загрузка...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TEST WIDGET -->
+      <div class="page" id="page-test">
+        <div class="page-title">Тест виджета</div>
+        <div style="display:grid;grid-template-columns:1fr 320px;gap:24px;align-items:start">
+          <div>
+            <div class="card">
+              <div class="card-header">Как выглядит и работает ваш виджет</div>
+              <div class="card-body">
+                <p style="font-size:13px;color:var(--gray-600);margin-bottom:14px">
+                  Ниже отображается ваш виджет в режиме реального времени. Напишите сообщение - бот ответит по настроенному промпту и базе знаний.
+                </p>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px">
+                  <button class="btn btn-primary" onclick="resetTestChat()">Сбросить диалог</button>
+                  <button class="btn btn-secondary" onclick="showPage('settings')">Настройки бота →</button>
+                  <button class="btn btn-secondary" onclick="showPage('documents')">База знаний →</button>
+                </div>
+                <div style="background:var(--gray-100);border-radius:12px;padding:16px;font-size:13px;color:var(--gray-600)">
+                  <strong>Что тестируется:</strong> AI-ответы, системный промпт, база знаний, быстрые ответы, проактивное сообщение, форма контактов.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Виджет встроенный -->
+          <div style="position:sticky;top:24px">
+            <div style="background:linear-gradient(135deg,#e8f0fe,#f3e8ff);border-radius:20px;padding:20px;border:1px solid var(--gray-200)">
+              <div style="font-size:12px;color:var(--gray-400);font-weight:600;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:16px">Превью виджета</div>
+              <div id="test-widget-frame" style="background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 8px 32px rgba(0,0,0,0.15);height:520px;display:flex;flex-direction:column">
+                <!-- Шапка -->
+                <div id="test-widget-header" style="padding:14px 16px;display:flex;align-items:center;gap:10px;color:#fff">
+                  <div id="test-bot-avatar" style="width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;font-size:18px">💬</div>
+                  <div>
+                    <div id="test-bot-name" style="font-weight:700;font-size:14px">AI-консультант</div>
+                    <div style="font-size:11px;opacity:0.8">Онлайн</div>
+                  </div>
+                </div>
+                <!-- Сообщения -->
+                <div id="test-messages" style="flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;background:#f8fafc"></div>
+                <!-- Форма ввода -->
+                <div style="padding:10px;border-top:1px solid var(--gray-100);display:flex;gap:6px;background:#fff">
+                  <input id="test-input" type="text" placeholder="Напишите сообщение..." style="flex:1;padding:8px 12px;border:1.5px solid var(--gray-200);border-radius:20px;font-size:13px;outline:none" onkeydown="if(event.key==='Enter')sendTestMessage()" />
+                  <button onclick="sendTestMessage()" style="background:var(--blue);color:#fff;border:none;border-radius:50%;width:36px;height:36px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ACCOUNT -->
+      <div class="page" id="page-account">
+        <div class="page-title">Мой аккаунт</div>
+
+        <!-- Профиль -->
+        <div class="card">
+          <div class="card-header">Профиль</div>
+          <div class="card-body">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+              <div class="form-group">
+                <label>Имя</label>
+                <input type="text" id="acc-name" placeholder="Ваше имя" />
+              </div>
+              <div class="form-group">
+                <label>Telegram Chat ID</label>
+                <input type="text" id="acc-telegram" placeholder="123456789" />
+                <div style="font-size:12px;color:var(--gray-400);margin-top:4px">Узнайте ID через @userinfobot в Telegram</div>
+              </div>
+            </div>
+            <button class="btn btn-primary" onclick="saveAccountProfile(this)">Сохранить</button>
+            <div id="acc-name-msg" class="alert hidden" style="margin-top:12px"></div>
+          </div>
+        </div>
+
+        <!-- Реферальная программа -->
+        <div class="card">
+          <div class="card-header">Реферальная программа</div>
+          <div class="card-body">
+            <div style="background:var(--blue-50);border-radius:12px;padding:16px;margin-bottom:16px">
+              <div style="font-size:14px;color:var(--gray-700);line-height:1.7">
+                Поделитесь ссылкой с коллегами. Когда они зарегистрируются - вы оба получите
+                <strong>+500 сообщений</strong> бесплатно.
+              </div>
+            </div>
+            <div style="display:flex;gap:8px">
+              <input type="text" id="ref-link" readonly style="flex:1;background:var(--gray-50);font-size:13px" />
+              <button class="btn btn-secondary" onclick="copyRefLink()">Скопировать</button>
+            </div>
+            <div style="margin-top:12px">
+              <div style="font-size:13px;color:var(--gray-600)">Ваш код: <strong id="ref-code" style="font-family:monospace;font-size:15px;color:var(--blue)"></strong></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Опасная зона -->
+        <div class="card" style="border:1px solid #fecaca">
+          <div class="card-header" style="color:var(--red)">Опасная зона</div>
+          <div class="card-body">
+            <p style="font-size:14px;color:var(--gray-600);margin-bottom:16px">
+              Удаление аккаунта - необратимое действие. Все данные, диалоги и документы будут удалены навсегда.
+            </p>
+            <button class="btn btn-danger" onclick="deleteAccount()">Удалить аккаунт навсегда</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUPERADMIN -->
+      <div class="page" id="page-admin">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px">
+          <div class="page-title" style="margin-bottom:0">Суперадмин</div>
+          <span class="badge badge-blue">только для вас</span>
+        </div>
+
+        <!-- Авторизация -->
+        <div class="card" id="admin-auth-card">
+          <div class="card-header">Ввести ключ суперадмина</div>
+          <div class="card-body">
+            <div style="display:flex;gap:8px">
+              <input type="password" id="admin-secret-input" placeholder="ADMIN_SECRET из .env" style="flex:1" onkeydown="if(event.key==='Enter')adminLogin()" />
+              <button class="btn btn-primary" onclick="adminLogin()">Войти</button>
+            </div>
+            <div id="admin-auth-msg" style="font-size:13px;margin-top:8px"></div>
+          </div>
+        </div>
+
+        <!-- Статистика платформы -->
+        <div id="admin-stats-card" style="display:none">
+          <div class="stat-grid" id="admin-stats-grid"></div>
+
+          <!-- Опасная зона -->
+          <div class="card" style="border-color:#fca5a5;margin-bottom:16px">
+            <div class="card-header" style="color:#dc2626">Опасная зона</div>
+            <div class="card-body" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+              <div style="flex:1;min-width:200px">
+                <div style="font-weight:600;margin-bottom:2px">Сбросить всю статистику</div>
+                <div style="font-size:12px;color:#6b7280">Удалить все диалоги и сообщения, обнулить счётчики у всех аккаунтов и компаний</div>
+              </div>
+              <button class="btn btn-danger" onclick="adminResetAll()">🗑 Сбросить всё</button>
+            </div>
+          </div>
+
+          <!-- Аккаунты -->
+          <div class="card" style="margin-bottom:16px">
+            <div class="card-header">
+              Аккаунты (tenants)
+              <button class="btn btn-secondary btn-sm" onclick="loadAdminTenants()">↻ Обновить</button>
+            </div>
+            <div class="card-body" style="padding:0">
+              <table id="admin-tenants-table">
+                <thead>
+                  <tr>
+                    <th>Имя</th><th>Email</th><th>Тариф</th><th>Сообщений</th><th>Лимит</th><th>Дата</th><th>Действие</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-tenants-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Компании -->
+          <div class="card">
+            <div class="card-header">
+              Компании
+              <button class="btn btn-secondary btn-sm" onclick="loadAdminCompanies()">↻ Обновить</button>
+            </div>
+            <div class="card-body" style="padding:0">
+              <table id="admin-companies-table">
+                <thead>
+                  <tr>
+                    <th>Название</th><th>Владелец</th><th>Сообщений</th><th>Лимит</th><th>Дата</th><th>Действие</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-companies-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /layout -->
+</div><!-- /app-screen -->
+
+<script src="app.js"></script>
+
+<!-- ═══════════════════════════════════════════ -->
+
+</body>
+</html>
